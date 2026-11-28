@@ -36,6 +36,13 @@
       "when": 1795871743225,
       "tag": "0004_payment_overrides_waiting_statuses",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795871868332,
+      "tag": "0005_payment_date_always_sets_regle",
+      "breakpoints": true
     }
   ]
 }
