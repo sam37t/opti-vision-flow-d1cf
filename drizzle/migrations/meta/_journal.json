@@ -50,6 +50,13 @@
       "when": 1795878348256,
       "tag": "0006_restrict_writes_to_gerante_and_remi",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795878546016,
+      "tag": "0007_allow_remi_second_account",
+      "breakpoints": true
     }
   ]
 }
