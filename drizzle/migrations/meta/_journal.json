@@ -29,6 +29,13 @@
       "when": 1795792833921,
       "tag": "0003_restrict_reference_lists_read_to_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795871743225,
+      "tag": "0004_payment_overrides_waiting_statuses",
+      "breakpoints": true
     }
   ]
 }
