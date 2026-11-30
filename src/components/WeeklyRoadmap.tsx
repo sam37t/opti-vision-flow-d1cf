@@ -1,0 +1,84 @@
+import { useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { ClipboardList, Download, Printer } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
+import { buildWeeklyRoadmap, roadmapToCsv, ROADMAP_CATEGORIES, type RoadmapDossier, type RoadmapCategory } from "@/lib/weekly-roadmap";
+
+const statusLabel = (s: string) => STATUS_LABELS[s as DossierStatus] ?? s;
+const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+export function WeeklyRoadmap({ dossiers }: { dossiers: RoadmapDossier[] }) {
+  const rows = useMemo(() => buildWeeklyRoadmap(dossiers), [dossiers]);
+  const counts = useMemo(() => {
+    const c = {} as Record<RoadmapCategory, number>;
+    for (const k of Object.keys(ROADMAP_CATEGORIES) as RoadmapCategory[]) c[k] = 0;
+    rows.forEach((r) => c[r.category]++);
+    return c;
+  }, [rows]);
+  const dateStr = new Date().toLocaleDateString("fr-FR");
+
+  const download = () => {
+    const blob = new Blob([roadmapToCsv(rows, statusLabel)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `feuille-de-route-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  };
+
+  const print = () => {
+    const w = window.open("", "_blank");
+    if (!w) return;
+    const body = rows.map((r) => {
+      const c = ROADMAP_CATEGORIES[r.category];
+      return `<tr><td>☐</td><td><b>${c.priority}</b></td><td>${esc(`${(r.dossier.client_nom ?? "").toUpperCase()} ${r.dossier.client_prenom ?? ""}`)}</td><td>${esc(r.dossier.mutuelle ?? "—")}</td><td>${esc(statusLabel(r.dossier.status))}</td><td>${r.days} j</td><td>${esc(c.action)}</td></tr>`;
+    }).join("");
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Feuille de route ${dateStr}</title><style>@page{size:A4;margin:12mm}body{font-family:Arial,sans-serif;font-size:11px}h1{font-size:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:4px;text-align:left}tr{break-inside:avoid}th{background:#eee}</style></head><body><h1>Feuille de route — dossiers urgents (${dateStr})</h1><p>${rows.length} dossiers à traiter</p><table><thead><tr><th>Fait</th><th>Priorité</th><th>Client</th><th>Mutuelle</th><th>Statut</th><th>Attente</th><th>Action</th></tr></thead><tbody>${body}</tbody></table></body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  };
+
+  return (
+    <section className="rounded-xl border bg-card p-5">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-2">
+          <ClipboardList className="h-5 w-5 shrink-0 text-primary" />
+          <h2 className="font-semibold">Feuille de route — {rows.length} dossiers urgents</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={download} disabled={rows.length === 0}><Download className="mr-1 h-4 w-4" />Télécharger (Excel)</Button>
+          <Button size="sm" variant="outline" onClick={print} disabled={rows.length === 0}><Printer className="mr-1 h-4 w-4" />Imprimer</Button>
+        </div>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {(Object.keys(ROADMAP_CATEGORIES) as RoadmapCategory[]).map((k) => (
+          <li key={k} className="rounded-lg border bg-background p-3">
+            <p className="text-xs text-muted-foreground">{ROADMAP_CATEGORIES[k].priority}</p>
+            <p className="text-sm font-medium">{ROADMAP_CATEGORIES[k].label}</p>
+            <p className="text-2xl font-bold">{counts[k]}</p>
+          </li>
+        ))}
+      </ul>
+      {rows.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm text-muted-foreground">Voir la liste</summary>
+          <ul className="mt-2 divide-y rounded-lg border">
+            {rows.map((r) => (
+              <li key={r.dossier.id}>
+                <Link to="/dossiers/$id" params={{ id: r.dossier.id }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2 text-sm hover:bg-muted">
+                  <span className="min-w-0 truncate"><b>{ROADMAP_CATEGORIES[r.category].priority}</b> · {(r.dossier.client_nom ?? "").toUpperCase()} {r.dossier.client_prenom} · {r.dossier.mutuelle || "—"}</span>
+                  <span className="shrink-0 text-muted-foreground">{r.days} j</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}

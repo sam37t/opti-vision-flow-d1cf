@@ -9,6 +9,7 @@ import { AlertOctagon, AlertTriangle, FolderKanban, TrendingUp, Wallet, Receipt,
 import { supabase } from "@/integrations/supabase/client";
 import { DOSSIER_STATUSES, STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
 import { StatusBadge } from "@/components/StatusBadge";
+import { WeeklyRoadmap } from "@/components/WeeklyRoadmap";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({ meta: [{ title: "Tableau de bord — Optique Suivi" }] }),
@@ -431,6 +432,8 @@ function Dashboard() {
           tone={problemes.length > 0 ? "danger" : "default"}
         />
       </div>
+
+      <WeeklyRoadmap dossiers={dossiers as any} />
 
       <ReminderSection
         title="Rappels — dossiers inactifs depuis plus de 4 jours"
