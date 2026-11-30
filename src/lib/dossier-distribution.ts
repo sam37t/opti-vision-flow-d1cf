@@ -1,5 +1,11 @@
 import { DOSSIER_STATUSES, SELECTABLE_STATUSES, type DossierStatus } from "@/lib/dossier-status";
 
+export function distributionSelection<T extends { status: DossierStatus; mutuelle: string | null }>(
+  dossiers: readonly T[], status: DossierStatus, mutuelle: string,
+): T[] {
+  return dossiers.filter((d) => d.status === status && (d.mutuelle?.trim() || "Non renseignée") === mutuelle);
+}
+
 export function dossierDistribution(
   dossiers: readonly { status: DossierStatus; mutuelle: string | null }[],
   selectedStatus?: string,

@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { rememberListLocation } from "@/lib/last-list-location";
 import { compareDossierPriority, daysUnprocessed } from "@/lib/dossier-priority";
+import { distributionSelection } from "@/lib/dossier-distribution";
 import { daysSinceDevisSansRetour, daysSinceTransmisNonRegle } from "@/lib/dossier-alerts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { AlertOctagon, AlertTriangle, Clock, LayoutGrid, List, Phone, PieChart, Search, X } from "lucide-react";
+import { ArrowLeft, AlertOctagon, AlertTriangle, Clock, LayoutGrid, List, Phone, PieChart, Search, X } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { amountOrClauses, AMOUNT_SEARCH_HINT } from "@/lib/dossier-search";
 import { StatusBadge } from "@/components/StatusBadge";
-import { SELECTABLE_STATUSES, STATUS_LABELS, TERMINAL_STATUSES, type DossierStatus } from "@/lib/dossier-status";
+import { DOSSIER_STATUSES, SELECTABLE_STATUSES, STATUS_LABELS, TERMINAL_STATUSES, type DossierStatus } from "@/lib/dossier-status";
 
 const DossierDistribution = lazy(() => import("@/components/DossierDistribution"));
 
@@ -26,6 +27,9 @@ const searchSchema = z.object({
   q: z.coerce.string().optional(),
   probleme: z.coerce.string().optional(),
   appeler: z.coerce.string().optional(),
+  view: z.enum(["list", "kanban", "distribution"]).optional(),
+  selectionStatus: z.enum(DOSSIER_STATUSES).optional(),
+  selectionMutuelle: z.string().optional(),
 });
 
 export const Route = createFileRoute("/_authenticated/dossiers/")({
@@ -241,16 +245,14 @@ function DossiersPage() {
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const appelerFilterActive = search.appeler?.replace(/["']/g, "") === "1";
-  const [view, setView] = useState<"list" | "kanban" | "distribution">("kanban");
+  const view = search.view ?? "kanban";
+  const setView = (value: "list" | "kanban" | "distribution") =>
+    navigate({ search: { ...search, view: value, selectionStatus: undefined, selectionMutuelle: undefined } });
   const listHref = useRouterState({ select: (s) => s.location.href });
 
   useEffect(() => {
     rememberListLocation(listHref);
   }, [listHref]);
-
-  useEffect(() => {
-    if (appelerFilterActive) setView("kanban");
-  }, [appelerFilterActive]);
 
 
   useEffect(() => {
@@ -264,7 +266,7 @@ function DossiersPage() {
 
 
   const { data: dossiers = [], isLoading } = useQuery({
-    queryKey: ["dossiers", search],
+    queryKey: ["dossiers", { status: search.status, mutuelle: search.mutuelle, from: search.from, to: search.to, q: search.q, probleme: search.probleme, appeler: search.appeler }],
     queryFn: async () => {
       let q = supabase.from("dossiers").select("*").order("created_at", { ascending: false });
       if (search.status) q = q.eq("status", search.status as DossierStatus);
@@ -335,6 +337,9 @@ function DossiersPage() {
   const clearFilters = () => navigate({ search: {} });
 
   const hasFilters = !!(search.status || search.mutuelle || search.from || search.to || search.q || search.probleme || search.appeler);
+  const selectedDossiers = search.selectionStatus && search.selectionMutuelle
+    ? distributionSelection(sortedDossiers, search.selectionStatus, search.selectionMutuelle)
+    : null;
 
   return (
     <div className="space-y-5">
@@ -419,9 +424,22 @@ function DossiersPage() {
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Chargement...</p>
+      ) : selectedDossiers ? (
+        <section className="space-y-3" aria-label="Dossiers sélectionnés">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">{search.selectionStatus ? STATUS_LABELS[search.selectionStatus] : ""} — {search.selectionMutuelle}</h2>
+              <p className="text-sm text-muted-foreground">{selectedDossiers.length} dossier{selectedDossiers.length > 1 ? "s" : ""}</p>
+            </div>
+            <Button variant="outline" onClick={() => setView("distribution")}><ArrowLeft className="h-4 w-4" /> Retour à la répartition</Button>
+          </div>
+          <ListView dossiers={selectedDossiers} showDays />
+        </section>
       ) : view === "distribution" ? (
         <Suspense fallback={<p className="text-sm text-muted-foreground">Chargement des graphiques…</p>}>
-          <DossierDistribution dossiers={dossiers} selectedStatus={search.status} />
+          <DossierDistribution dossiers={dossiers} selectedStatus={search.status} onSelect={(status, mutuelle) =>
+            navigate({ search: { ...search, view: "list", selectionStatus: status, selectionMutuelle: mutuelle } })
+          } />
         </Suspense>
       ) : view === "list" ? (
         <ListView dossiers={sortedDossiers} showDays={hasFilters} />

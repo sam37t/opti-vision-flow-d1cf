@@ -1,3 +1,5 @@
+import { DOSSIER_STATUSES, type DossierStatus } from "@/lib/dossier-status";
+
 const KEY = "optic-house:last-list-location";
 
 export type DossierListSearch = {
@@ -8,6 +10,9 @@ export type DossierListSearch = {
   q?: string;
   probleme?: string;
   appeler?: string;
+  view?: "list" | "kanban" | "distribution";
+  selectionStatus?: DossierStatus;
+  selectionMutuelle?: string;
 };
 
 function pathOf(href: string): string | null {
@@ -60,6 +65,8 @@ export function getListSearch(): DossierListSearch {
   try {
     const params = new URL(href, window.location.origin).searchParams;
     const value = (key: keyof DossierListSearch) => params.get(key) || undefined;
+    const view = value("view");
+    const selectionStatus = DOSSIER_STATUSES.find((status) => status === value("selectionStatus"));
     return {
       status: value("status"),
       mutuelle: value("mutuelle"),
@@ -68,6 +75,9 @@ export function getListSearch(): DossierListSearch {
       q: value("q"),
       probleme: value("probleme"),
       appeler: value("appeler")?.replace(/["']/g, ""),
+      view: view === "list" || view === "kanban" || view === "distribution" ? view : undefined,
+      selectionStatus,
+      selectionMutuelle: value("selectionMutuelle"),
     };
   } catch {
     return {};

@@ -3,10 +3,12 @@ import { Cell, Pie, PieChart } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { dossierDistribution } from "@/lib/dossier-distribution";
 import { STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
+import { Button } from "@/components/ui/button";
 
-export default function DossierDistribution({ dossiers, selectedStatus }: {
+export default function DossierDistribution({ dossiers, selectedStatus, onSelect }: {
   dossiers: readonly { status: DossierStatus; mutuelle: string | null }[];
   selectedStatus: string | undefined;
+  onSelect: (status: DossierStatus, mutuelle: string) => void;
 }) {
   const groups = useMemo(() => dossierDistribution(dossiers, selectedStatus), [dossiers, selectedStatus]);
   return (
@@ -26,17 +28,25 @@ export default function DossierDistribution({ dossiers, selectedStatus }: {
                 <ChartContainer config={{ value: { label: "Dossiers" } }} className="h-56 w-full aspect-auto" aria-label={`Camembert ${STATUS_LABELS[status]}`}>
                   <PieChart accessibilityLayer>
                     <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-                    <Pie data={slices} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90} stroke="var(--card)" strokeWidth={2} isAnimationActive={false}>
+                    <Pie data={slices} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90} stroke="var(--card)" strokeWidth={2} isAnimationActive={false}
+                      className="cursor-pointer" onClick={(_, index) => {
+                        const slice = slices[index];
+                        if (slice) onSelect(status, slice.name);
+                      }}>
                       {slices.map((slice) => <Cell key={slice.name} fill={`var(--distribution-${slice.colorIndex})`} />)}
                     </Pie>
                   </PieChart>
                 </ChartContainer>
                 <ul className="max-h-48 space-y-2 overflow-y-auto pr-1 text-sm" aria-label={`Mutuelles — ${STATUS_LABELS[status]}`}>
                   {slices.map((slice) => (
-                    <li key={slice.name} className="grid grid-cols-[12px_minmax(0,1fr)_auto] items-start gap-2">
+                    <li key={slice.name}>
+                      <Button variant="ghost" onClick={() => onSelect(status, slice.name)}
+                        aria-label={`Voir les ${slice.value} dossiers ${STATUS_LABELS[status]} — ${slice.name}`}
+                        className="grid h-auto w-full grid-cols-[12px_minmax(0,1fr)_auto] items-start gap-2 whitespace-normal px-1 py-1 text-left font-normal">
                       <svg width="12" height="12" className="mt-1" aria-hidden="true"><circle cx="6" cy="6" r="5" fill={`var(--distribution-${slice.colorIndex})`} /></svg>
                       <span className="break-words">{slice.name}</span>
                       <span className="tabular-nums">{slice.value} <span className="text-muted-foreground">· {slice.percentage.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %</span></span>
+                      </Button>
                     </li>
                   ))}
                 </ul>

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Rendre les camemberts et les mutuelles cliquables, conserver les filtres et vérifier le retour depuis un dossier.
+
 - [x] Aligner le tri sur le retard visible des alertes et éviter les compteurs contradictoires ; vérifier Liste et Kanban.
 
 - [x] Corriger et vérifier les résultats filtrés par jours non traités, avec compteur visible et statut sélectionné immédiatement accessible.
