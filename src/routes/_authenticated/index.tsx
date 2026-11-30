@@ -79,19 +79,6 @@ function Dashboard() {
       now - new Date(d.last_status_change_at).getTime() > 48 * 3600 * 1000,
   );
 
-  const FOUR_DAYS = 4 * 24 * 3600 * 1000;
-  const isStale4 = (d: typeof dossiers[number]) =>
-    now - new Date(d.last_status_change_at).getTime() > FOUR_DAYS;
-  const rappelATraiter = dossiers.filter((d) => d.status === "a_traiter" && isStale4(d));
-  const rappelAccordNonFacture = dossiers.filter((d) => d.status === "accord_recu" && isStale4(d));
-  const rappelFactureNonTransmis = dossiers.filter((d) => d.status === "facture" && isStale4(d));
-
-  // Dossiers avec une date de demande PEC future ou arrivée
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const rappelPecAVenir = dossiers
-    .filter((d: any) => d.pec_a_demander_le && d.pec_a_demander_le <= todayStr && d.status === "a_traiter")
-    .sort((a: any, b: any) => (a.pec_a_demander_le ?? "").localeCompare(b.pec_a_demander_le ?? ""));
-
 
   const problemes = dossiers.filter((d) => d.probleme);
 
@@ -435,50 +422,6 @@ function Dashboard() {
 
       <WeeklyRoadmap dossiers={dossiers as any} />
 
-      <ReminderSection
-        title="Rappels — dossiers inactifs depuis plus de 4 jours"
-        groups={[
-          { label: "À traiter mais pas traités", tone: "amber", items: rappelATraiter, status: "a_traiter" as DossierStatus },
-          { label: "Accordés mais pas facturés", tone: "orange", items: rappelAccordNonFacture, status: "accord_recu" as DossierStatus },
-          { label: "Facturés mais pas transmis", tone: "sky", items: rappelFactureNonTransmis, status: "facture" as DossierStatus },
-        ]}
-      />
-
-      {rappelPecAVenir.length > 0 && (
-        <section className="rounded-xl border border-indigo-200 bg-indigo-50 p-5">
-          <div className="mb-3 flex items-center gap-2 text-indigo-900">
-            <AlertOctagon className="h-5 w-5" />
-            <h2 className="font-semibold">PEC à demander — date atteinte</h2>
-            <span className="inline-flex min-w-6 items-center justify-center rounded-full border border-indigo-300 bg-indigo-100 px-2 py-0.5 text-xs font-bold tabular-nums text-indigo-700">
-              {rappelPecAVenir.length}
-            </span>
-          </div>
-          <ul className="divide-y divide-indigo-200">
-            {rappelPecAVenir.slice(0, 10).map((d: any) => {
-              const daysLate = Math.floor((Date.now() - new Date(d.pec_a_demander_le).getTime()) / (24 * 3600 * 1000));
-              return (
-                <li key={d.id} className="py-2">
-                  <Link to="/dossiers/$id" params={{ id: d.id }} className="flex items-center justify-between text-sm hover:underline">
-                    <span className="font-medium flex items-center gap-1.5">
-                      {d.client_nom.toUpperCase()} {d.client_prenom}
-                      {d.type_dossier === "lentilles" && <LensBadge />}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {d.mutuelle || "—"} · PEC depuis le {new Date(d.pec_a_demander_le).toLocaleDateString("fr-FR")}
-                      {daysLate > 0 && <span className="ml-1 font-medium text-indigo-700">({daysLate}j)</span>}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-            {rappelPecAVenir.length > 10 && (
-              <li className="pt-2 text-xs text-muted-foreground">
-                + {rappelPecAVenir.length - 10} autre{rappelPecAVenir.length - 10 > 1 ? "s" : ""} dossier{rappelPecAVenir.length - 10 > 1 ? "s" : ""}
-              </li>
-            )}
-          </ul>
-        </section>
-      )}
 
 
 
@@ -528,24 +471,6 @@ function Dashboard() {
         </section>
       )}
 
-      {stale.length > 0 && (
-        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-          <div className="mb-3 flex items-center gap-2 text-amber-900">
-            <AlertTriangle className="h-5 w-5" />
-            <h2 className="font-semibold">Dossiers sans changement depuis plus de 48h</h2>
-          </div>
-          <ul className="divide-y divide-amber-200">
-            {stale.map((d) => (
-              <li key={d.id} className="py-2">
-                <Link to="/dossiers/$id" params={{ id: d.id }} className="flex items-center justify-between text-sm hover:underline">
-                  <span className="font-medium flex items-center gap-1.5">{d.client_nom.toUpperCase()} {d.client_prenom}{d.type_dossier === "lentilles" && <LensBadge />}</span>
-                  <span className="text-muted-foreground">{d.mutuelle} · {hoursAgo(d.last_status_change_at)}h</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {isLoading && <p className="text-sm text-muted-foreground">Chargement...</p>}
     </div>
@@ -572,9 +497,6 @@ function StatCard({
   );
 }
 
-function hoursAgo(date: string) {
-  return Math.floor((Date.now() - new Date(date).getTime()) / 3600000);
-}
 
 function LensBadge() {
   return (
@@ -587,88 +509,4 @@ function LensBadge() {
   );
 }
 
-type ReminderTone = "amber" | "orange" | "sky";
-type ReminderItem = {
-  id: string;
-  client_nom: string;
-  client_prenom: string;
-  mutuelle: string | null;
-  last_status_change_at: string;
-  type_dossier: string | null;
-};
-type ReminderGroup = {
-  label: string;
-  tone: ReminderTone;
-  items: ReminderItem[];
-  status: DossierStatus;
-};
-
-function daysAgo(date: string) {
-  return Math.floor((Date.now() - new Date(date).getTime()) / (24 * 3600 * 1000));
-}
-
-const TONE_STYLES: Record<ReminderTone, { card: string; badge: string; icon: string }> = {
-  amber: { card: "border-amber-200 bg-amber-50", badge: "bg-amber-100 text-amber-900 border-amber-300", icon: "text-amber-700" },
-  orange: { card: "border-orange-200 bg-orange-50", badge: "bg-orange-100 text-orange-900 border-orange-300", icon: "text-orange-700" },
-  sky: { card: "border-sky-200 bg-sky-50", badge: "bg-sky-100 text-sky-900 border-sky-300", icon: "text-sky-700" },
-};
-
-function ReminderSection({ title, groups }: { title: string; groups: ReminderGroup[] }) {
-  const total = groups.reduce((s, g) => s + g.items.length, 0);
-  if (total === 0) return null;
-  return (
-    <section className="rounded-xl border bg-card p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <AlertTriangle className="h-5 w-5 text-amber-600" />
-        <h2 className="text-base font-semibold">{title}</h2>
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {groups.map((g) => {
-          const styles = TONE_STYLES[g.tone];
-          return (
-            <div key={g.label} className={`rounded-lg border p-4 ${styles.card}`}>
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">{g.label}</span>
-                <span className={`inline-flex min-w-6 items-center justify-center rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${styles.badge}`}>
-                  {g.items.length}
-                </span>
-              </div>
-              {g.items.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Aucun dossier concerné.</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {g.items.slice(0, 5).map((d) => (
-                    <li key={d.id}>
-                      <Link
-                        to="/dossiers/$id"
-                        params={{ id: d.id }}
-                        className="flex items-center justify-between gap-2 rounded-md bg-background/70 px-2 py-1.5 text-xs hover:bg-background"
-                      >
-                        <span className="truncate font-medium">
-                          {(d.client_nom || "").toUpperCase()} {d.client_prenom}
-                        </span>
-                        <span className={`shrink-0 tabular-nums ${styles.icon}`}>{daysAgo(d.last_status_change_at)}j</span>
-                      </Link>
-                    </li>
-                  ))}
-                  {g.items.length > 5 && (
-                    <li>
-                      <Link
-                        to="/dossiers"
-                        search={{ status: g.status }}
-                        className="block px-2 py-1 text-xs text-muted-foreground hover:underline"
-                      >
-                        + {g.items.length - 5} autre{g.items.length - 5 > 1 ? "s" : ""}
-                      </Link>
-                    </li>
-                  )}
-                </ul>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
