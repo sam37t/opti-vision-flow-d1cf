@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TERMINAL_STATUSES, type DossierStatus } from "@/lib/dossier-status";
+import { matchesAmountQuery } from "@/lib/dossier-search";
 
 export const Route = createFileRoute("/_authenticated/dossiers/archives")({
   head: () => ({ meta: [{ title: "Dossiers archivés — Optique Suivi" }] }),
@@ -64,10 +65,11 @@ function ArchivesPage() {
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     if (!term) return dossiers;
-    return dossiers.filter((d) =>
-      [d.client_nom, d.client_prenom, d.telephone, d.mutuelle]
-        .filter(Boolean)
-        .some((v) => (v as string).toLowerCase().includes(term)),
+    return dossiers.filter(
+      (d) =>
+        [d.client_nom, d.client_prenom, d.telephone, d.mutuelle]
+          .filter(Boolean)
+          .some((v) => (v as string).toLowerCase().includes(term)) || matchesAmountQuery(d, q),
     );
   }, [dossiers, q]);
 
@@ -90,7 +92,7 @@ function ArchivesPage() {
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Rechercher par nom, prénom, téléphone, mutuelle..."
+            placeholder="Nom, prénom, téléphone, mutuelle ou montant..."
             className="pl-8"
             value={q}
             onChange={(e) => setQ(e.target.value)}

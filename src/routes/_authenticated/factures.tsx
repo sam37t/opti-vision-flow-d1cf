@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { PaymentMethodSelect } from "@/components/PaymentMethodSelect";
+import { matchesAmountQuery } from "@/lib/dossier-search";
 import type { PaymentMethod } from "@/lib/payment-methods";
 
 export const Route = createFileRoute("/_authenticated/factures")({
@@ -239,7 +240,7 @@ function FacturesPage() {
       }
       if (ql) {
         const hay = `${d.mutuelle ?? ""} ${d.client_nom} ${d.client_prenom}`.toLowerCase();
-        if (!hay.includes(ql)) return false;
+        if (!hay.includes(ql) && !matchesAmountQuery(d, q)) return false;
       }
       return true;
     });
@@ -673,7 +674,7 @@ function FacturesPage() {
             <div className="relative lg:col-span-2">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Rechercher une mutuelle ou un client..."
+                placeholder="Mutuelle, client ou montant..."
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 className="pl-8"

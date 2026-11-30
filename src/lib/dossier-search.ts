@@ -1,6 +1,8 @@
-// Recherche par montant dans la zone de recherche des dossiers.
-// Accepte un montant exact (« 350 », « 350,50 », « 350 € ») ou une plage (« 100-200 »).
+// Recherche par montant dans les zones de recherche des dossiers.
+// « 417 » trouve 417,00 à 417,99 ; « 417,9 » trouve 417,90 à 417,99 ;
+// « 417,91 » trouve 417,91 ; « 100-200 » trouve la plage. Accepte €, espaces, virgule ou point.
 // Le montant est cherché sur : devis, accordé (PEC) et reste à charge.
+// Un numéro de téléphone (commence par 0, 6 chiffres ou plus) n'est jamais lu comme un montant.
 
 export const AMOUNT_COLUMNS = ["montant_devis", "montant_pec", "reste_a_charge"] as const;
 
@@ -10,60 +12,73 @@ export type AmountFields = {
   reste_a_charge?: number | string | null;
 };
 
-export type AmountQuery = { exact: number } | { range: [number, number] };
+// Intervalle [min, max[ en centimes pour éviter les erreurs d'arrondi.
+export type AmountQuery = { minCents: number; maxCents: number };
 
-function toNumber(raw: string): number | null {
-  const t = raw
-    .trim()
-    .replace(/\s/g, "")
-    .replace(/€/g, "")
-    .replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+function clean(raw: string): string {
+  return raw.trim().replace(/[\s\u00a0\u202f]/g, "").replace(/€/g, "").replace(/eur$/i, "");
+}
+
+function bounds(raw: string): AmountQuery | null {
+  const m = raw.match(/^(\d+)(?:[.,](\d{0,2}))?$/);
+  if (!m) return null;
+  const ent = Number(m[1]);
+  const dec = m[2] ?? "";
+  if (dec.length === 2) {
+    const c = ent * 100 + Number(dec);
+    return { minCents: c, maxCents: c + 1 };
+  }
+  if (dec.length === 1) {
+    const c = ent * 100 + Number(dec) * 10;
+    return { minCents: c, maxCents: c + 10 };
+  }
+  return { minCents: ent * 100, maxCents: ent * 100 + 100 };
+}
+
+function looksLikePhone(t: string): boolean {
+  return /^0\d{5,}$/.test(t) || /^\+\d+$/.test(t);
 }
 
 // Renvoie null si la saisie n'est pas un montant (nom, téléphone, etc.)
 export function parseAmountQuery(q: string): AmountQuery | null {
-  const t = q
-    .trim()
-    .replace(/\s/g, "")
-    .replace(/€/g, "");
-  if (!t) return null;
-
-  const range = t.match(/^(\d+(?:[.,]\d+)?)\s*[-–]\s*(\d+(?:[.,]\d+)?)$/);
+  const t = clean(q);
+  if (!t || looksLikePhone(t)) return null;
+  const range = t.match(/^(\d+(?:[.,]\d{0,2})?)[-–](\d+(?:[.,]\d{0,2})?)$/);
   if (range) {
-    const a = toNumber(range[1] ?? "");
-    const b = toNumber(range[2] ?? "");
-    if (a == null || b == null) return null;
-    return { range: a <= b ? [a, b] : [b, a] };
+    const a = bounds(range[1] ?? "");
+    const b = bounds(range[2] ?? "");
+    if (!a || !b) return null;
+    const lo = Math.min(a.minCents, b.minCents);
+    const hi = Math.max(a.minCents, b.minCents);
+    // Bornes incluses : « 100-200 » contient 200,00
+    return { minCents: lo, maxCents: hi + 1 };
   }
-
-  const exact = toNumber(t);
-  return exact == null ? null : { exact };
+  return bounds(t);
 }
 
-// Filtre côté client (utilisé par la recherche de l'Accueil)
+function toCents(v: unknown): number | null {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n * 100) : null;
+}
+
+// Filtre côté client (Accueil, Factures, Archives)
 export function matchesAmountQuery(d: AmountFields, q: string): boolean {
-  const parsed = parseAmountQuery(q);
-  if (!parsed) return false;
+  const p = parseAmountQuery(q);
+  if (!p) return false;
   return AMOUNT_COLUMNS.some((col) => {
-    const v = Number(d[col]);
-    if (!Number.isFinite(v)) return false;
-    if ("exact" in parsed) return Math.abs(v - parsed.exact) < 0.005;
-    return v >= parsed.range[0] && v <= parsed.range[1];
+    const c = toCents(d[col]);
+    return c != null && c >= p.minCents && c < p.maxCents;
   });
 }
 
 // Clauses PostgREST à ajouter au `or(...)` de la recherche (page Dossiers)
 export function amountOrClauses(q: string): string[] {
-  const parsed = parseAmountQuery(q);
-  if (!parsed) return [];
-  if ("exact" in parsed) {
-    return AMOUNT_COLUMNS.map((col) => `${col}.eq.${parsed.exact}`);
-  }
-  const [min, max] = parsed.range;
-  return AMOUNT_COLUMNS.map((col) => `and(${col}.gte.${min},${col}.lte.${max})`);
+  const p = parseAmountQuery(q);
+  if (!p) return [];
+  const min = (p.minCents / 100).toFixed(2);
+  const max = (p.maxCents / 100).toFixed(2);
+  return AMOUNT_COLUMNS.map((col) => `and(${col}.gte.${min},${col}.lt.${max})`);
 }
 
-export const AMOUNT_SEARCH_HINT = "ex : 350 ou 100-200";
+export const AMOUNT_SEARCH_HINT = "ex : 417, 417,91 ou 100-200";
