@@ -5,6 +5,15 @@ import { Button } from "@/components/ui/button";
 import { STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
 import { buildWeeklyRoadmap, roadmapToCsv, ROADMAP_CATEGORIES, type RoadmapDossier, type RoadmapCategory } from "@/lib/weekly-roadmap";
 
+// Même code couleur que les bandeaux de l'Accueil (rose, indigo, ambre, orange, bleu ciel)
+const CATEGORY_TONES: Record<RoadmapCategory, { card: string; text: string; dot: string }> = {
+  appeler: { card: "border-pink-300 bg-pink-50", text: "text-pink-800", dot: "bg-pink-500" },
+  pec: { card: "border-indigo-200 bg-indigo-50", text: "text-indigo-800", dot: "bg-indigo-500" },
+  a_traiter: { card: "border-amber-200 bg-amber-50", text: "text-amber-800", dot: "bg-amber-500" },
+  accord: { card: "border-orange-200 bg-orange-50", text: "text-orange-800", dot: "bg-orange-500" },
+  facture: { card: "border-sky-200 bg-sky-50", text: "text-sky-800", dot: "bg-sky-500" },
+};
+
 const statusLabel = (s: string) => STATUS_LABELS[s as DossierStatus] ?? s;
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -57,10 +66,10 @@ export function WeeklyRoadmap({ dossiers }: { dossiers: RoadmapDossier[] }) {
       </div>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {(Object.keys(ROADMAP_CATEGORIES) as RoadmapCategory[]).map((k) => (
-          <li key={k} className="rounded-lg border bg-background p-3">
-            <p className="text-xs text-muted-foreground">{ROADMAP_CATEGORIES[k].priority}</p>
+          <li key={k} className={`rounded-lg border p-3 ${CATEGORY_TONES[k].card}`}>
+            <p className={`text-xs font-semibold ${CATEGORY_TONES[k].text}`}>{ROADMAP_CATEGORIES[k].priority}</p>
             <p className="text-sm font-medium">{ROADMAP_CATEGORIES[k].label}</p>
-            <p className="text-2xl font-bold">{counts[k]}</p>
+            <p className={`text-2xl font-bold tabular-nums ${CATEGORY_TONES[k].text}`}>{counts[k]}</p>
           </li>
         ))}
       </ul>
@@ -71,7 +80,7 @@ export function WeeklyRoadmap({ dossiers }: { dossiers: RoadmapDossier[] }) {
             {rows.map((r) => (
               <li key={r.dossier.id}>
                 <Link to="/dossiers/$id" params={{ id: r.dossier.id }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2 text-sm hover:bg-muted">
-                  <span className="min-w-0 truncate"><b>{ROADMAP_CATEGORIES[r.category].priority}</b> · {(r.dossier.client_nom ?? "").toUpperCase()} {r.dossier.client_prenom} · {r.dossier.mutuelle || "—"}</span>
+                  <span className="min-w-0 truncate"><span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${CATEGORY_TONES[r.category].dot}`} /><b className={CATEGORY_TONES[r.category].text}>{ROADMAP_CATEGORIES[r.category].priority}</b> · {(r.dossier.client_nom ?? "").toUpperCase()} {r.dossier.client_prenom} · {r.dossier.mutuelle || "—"}</span>
                   <span className="shrink-0 text-muted-foreground">{r.days} j</span>
                 </Link>
               </li>
