@@ -35,3 +35,8 @@ export function compareDossierPriority(a: PriorityDossier, b: PriorityDossier, n
   if (a.appeler_mutuelle !== b.appeler_mutuelle) return a.appeler_mutuelle ? -1 : 1;
   return `${a.client_nom} ${a.client_prenom}`.localeCompare(`${b.client_nom} ${b.client_prenom}`, "fr-FR", { sensitivity: "base" });
 }
+// Toute liste de résultats (recherche, filtre, sélection d'une part de camembert)
+// se classe par jours d'attente décroissants via ce seul helper.
+export function sortByDossierPriority<T extends PriorityDossier>(dossiers: readonly T[], now = Date.now()): T[] {
+  return [...dossiers].sort((a, b) => compareDossierPriority(a, b, now));
+}

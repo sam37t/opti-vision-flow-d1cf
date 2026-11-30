@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { rememberListLocation } from "@/lib/last-list-location";
-import { compareDossierPriority, daysUnprocessed } from "@/lib/dossier-priority";
+import { compareDossierPriority, daysUnprocessed, sortByDossierPriority } from "@/lib/dossier-priority";
 import { distributionSelection } from "@/lib/dossier-distribution";
 import { daysSinceDevisSansRetour, daysSinceTransmisNonRegle } from "@/lib/dossier-alerts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -337,9 +337,12 @@ function DossiersPage() {
   const clearFilters = () => navigate({ search: {} });
 
   const hasFilters = !!(search.status || search.mutuelle || search.from || search.to || search.q || search.probleme || search.appeler);
-  const selectedDossiers = search.selectionStatus && search.selectionMutuelle
-    ? distributionSelection(sortedDossiers, search.selectionStatus, search.selectionMutuelle)
-    : null;
+  const selectedDossiers = useMemo(() => {
+    if (!search.selectionStatus || !search.selectionMutuelle) return null;
+    return sortByDossierPriority(
+      distributionSelection(sortedDossiers, search.selectionStatus, search.selectionMutuelle),
+    );
+  }, [sortedDossiers, search.selectionStatus, search.selectionMutuelle]);
 
   return (
     <div className="space-y-5">

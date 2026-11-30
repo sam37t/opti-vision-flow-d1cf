@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { compareDossierPriority, daysUnprocessed } from "./dossier-priority";
+import { compareDossierPriority, daysUnprocessed, sortByDossierPriority } from "./dossier-priority";
 import { SELECTABLE_STATUSES } from "./dossier-status";
 
 const now = Date.parse("2026-11-27T17:00:00Z");
@@ -35,4 +35,12 @@ test("les dossiers transmis suivent le retard de règlement affiché, 286 puis 1
 });
 test("les devis sont classés selon la date de demande sans retour", () => {
   assert.equal(daysUnprocessed({ ...dossier(173), status: "devis_envoye", pec_demande_at: dossier(30).last_status_change_at }, now), 30);
+});
+test("une sélection de camembert s'affiche par jours d'attente décroissants", () => {
+  const rows = [
+    { ...dossier(2), status: "accord_recu" as const, mutuelle: "Mercer" },
+    { ...dossier(91), status: "accord_recu" as const, mutuelle: "Mercer" },
+    { ...dossier(7), status: "accord_recu" as const, mutuelle: "Mercer" },
+  ];
+  assert.deepEqual(sortByDossierPriority(rows).map((r) => daysUnprocessed(r, now)), [91, 7, 2]);
 });
