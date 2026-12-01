@@ -6,6 +6,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis,
 } from "recharts";
 import { isSansTp } from "@/lib/concentrateurs";
+import { isCashPayment } from "@/lib/cash-payments";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -166,9 +167,10 @@ function FacturesPage() {
       // Acomptes déjà encaissés par dossier (règlements partiels)
       const { data: paiements } = await (supabase as any)
         .from("dossier_paiements")
-        .select("dossier_id, part, montant");
+        .select("dossier_id, part, montant, methode, note");
       const paid: Record<string, { client: number; mutuelle: number }> = {};
       ((paiements ?? []) as any[]).forEach((p) => {
+        if (!isCashPayment(p)) return;
         const e = (paid[p.dossier_id] ??= { client: 0, mutuelle: 0 });
         if (p.part === "mutuelle") e.mutuelle += Number(p.montant) || 0;
         else e.client += Number(p.montant) || 0;

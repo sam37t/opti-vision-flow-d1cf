@@ -23,11 +23,12 @@ import { daysSinceTransmisNonRegle } from "@/lib/dossier-alerts";
 import { PaymentMethodSelect } from "@/components/PaymentMethodSelect";
 import { PaymentMethodBadge } from "@/components/PaymentMethodBadge";
 import { DossierPaiements, useDossierPaiements } from "@/components/DossierPaiements";
+import { DossierAvoirs } from "@/components/DossierAvoirs";
 import type { PaymentMethod } from "@/lib/payment-methods";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dossiers/$id")({
-  head: () => ({ meta: [{ title: "Détail dossier — Optique Suivi" }] }),
+  head: () => ({ meta: [{ title: "Dossier, paiements et avoirs — OptiVision" }, { name: "description", content: "Suivi du dossier optique : facturation, encaissements réels et avoirs séparés." }, { property: "og:title", content: "Dossier, paiements et avoirs — OptiVision" }, { property: "og:description", content: "Facturation et suivi des paiements du dossier, sans confondre avoirs et encaissements." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: DossierDetail,
 });
 
@@ -431,6 +432,7 @@ function DossierDetail() {
             montantPec={pecNum}
             enabled={authReady}
           />
+          <DossierAvoirs dossierId={id} enabled={authReady} />
         </div>
       </Card>
 

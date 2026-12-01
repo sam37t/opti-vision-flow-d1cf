@@ -7,6 +7,7 @@ import { matchesAmountQuery, AMOUNT_SEARCH_HINT } from "@/lib/dossier-search";
 const HOME_SEARCH_KEY = "optic-house:home-search";
 import { AlertOctagon, AlertTriangle, FolderKanban, TrendingUp, Wallet, Receipt, BadgeEuro, Search, X, Files, FileText, Phone } from "lucide-react";
 import { isSansTp } from "@/lib/concentrateurs";
+import { isCashPayment } from "@/lib/cash-payments";
 import { supabase } from "@/integrations/supabase/client";
 import { DOSSIER_STATUSES, STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -40,11 +41,11 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("dossier_paiements")
-        .select("dossier_id, part, montant");
+        .select("dossier_id, part, montant, methode, note");
       if (error) throw error;
       const paid: Record<string, number> = {};
       ((data ?? []) as any[]).forEach((p) => {
-        if (p.part === "mutuelle") return;
+        if (p.part === "mutuelle" || !isCashPayment(p)) return;
         paid[p.dossier_id] = (paid[p.dossier_id] ?? 0) + (Number(p.montant) || 0);
       });
       return paid;

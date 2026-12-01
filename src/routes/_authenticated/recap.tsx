@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
 import { StatusBadge } from "@/components/StatusBadge";
+import { isCashPayment } from "@/lib/cash-payments";
 
 export const Route = createFileRoute("/_authenticated/recap")({
   head: () => ({ meta: [{ title: "Récapitulatif du jour — Optique Suivi" }] }),
@@ -103,7 +104,7 @@ function RecapJour() {
       if (onlyMe && user) q = q.or(`created_by.eq.${user.id},created_by.is.null`);
       const { data, error } = await q;
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).filter(isCashPayment);
     },
     enabled: !!user,
   });

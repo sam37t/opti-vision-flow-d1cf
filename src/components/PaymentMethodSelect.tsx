@@ -39,7 +39,7 @@ export function PaymentMethodSelect({
             <span className="text-muted-foreground">Non renseigné</span>
           </SelectItem>
         )}
-        {Object.entries(PAYMENT_METHOD_LABELS).map(([method, label]) => (
+        {Object.entries(PAYMENT_METHOD_LABELS).filter(([method]) => method !== "avoir_commercial").map(([method, label]) => (
           <SelectItem key={method} value={method}>
             <span>
               {PAYMENT_METHOD_ICONS[method as PaymentMethod]} {label}

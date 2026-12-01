@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { TERMINAL_STATUSES } from "@/lib/dossier-status";
+import { importedPaymentEvidence } from "@/lib/cash-payments";
 
 const isArchived = (d: { status: string | null }) =>
   !!d.status && (TERMINAL_STATUSES as readonly string[]).includes(d.status);
@@ -131,11 +132,10 @@ function ImportPage() {
       const rac = s.rac || 0;
       const arp = s.a_regler_papiers || 0;
       const montantDevis = rbsmt + rac + arp;
-      const payeX = (s.paye || "").toLowerCase() === "x";
+      const payeX = importedPaymentEvidence(s.paye, s.type_reglement);
       const isPasDeTP = (s.tp_status || "").toLowerCase().includes("pas");
 
-      const status: "regle" | "transmis_mutuelle" | "a_traiter" =
-        payeX ? "regle" : rbsmt > 0 ? "transmis_mutuelle" : "a_traiter";
+      const status: "regle" | "facture" = payeX ? "regle" : "facture";
 
       const paiementDate = s.date_achat
         ? new Date(s.date_achat).toISOString()
@@ -152,12 +152,12 @@ function ImportPage() {
         montant_pec: rbsmt,
         avoir_commercial: arp,
         reste_a_charge_payment_method: s.type_reglement,
-        paiement_client_recu: rac === 0 || payeX,
-        paiement_client_recu_at: (rac === 0 || payeX) ? paiementDate : null,
-        paiement_mutuelle_recu: rbsmt === 0 || payeX,
-        paiement_mutuelle_recu_at: (rbsmt === 0 || payeX) ? paiementDate : null,
+        paiement_client_recu: payeX && rac > 0,
+        paiement_client_recu_at: payeX && rac > 0 ? paiementDate : null,
+        paiement_mutuelle_recu: payeX && rbsmt > 0,
+        paiement_mutuelle_recu_at: payeX && rbsmt > 0 ? paiementDate : null,
         facture_cosium: true,
-        transmis_mutuelle: rbsmt > 0,
+        transmis_mutuelle: false,
         status,
         created_by: userData.user?.id,
         created_at: s.date_achat ? new Date(s.date_achat).toISOString() : undefined,
@@ -399,7 +399,7 @@ function buildMergeFields(s: Staging, d: Dossier): MergeField[] {
   const rbsmt = s.rbsmt_attente ?? 0;
   const rac = s.rac ?? 0;
   const arp = s.a_regler_papiers ?? 0;
-  const payeX = (s.paye || "").toLowerCase() === "x";
+  const payeX = importedPaymentEvidence(s.paye, s.type_reglement);
   const isPasDeTP = (s.tp_status || "").toLowerCase().includes("pas");
 
   const fields: MergeField[] = [];
@@ -449,7 +449,7 @@ function buildMergeFields(s: Staging, d: Dossier): MergeField[] {
   }
 
   // TP mutuelle transmis
-  if (rbsmt > 0) {
+  if (rbsmt > 0 && (s.tp_status || "").toLowerCase().includes("transmis")) {
     fields.push({
       key: "transmis_mutuelle",
       label: "Transmis à la mutuelle",
@@ -474,7 +474,7 @@ function buildMergeFields(s: Staging, d: Dossier): MergeField[] {
   }
 
   // Paiement client reçu (si RAC = 0 ou marqué payé)
-  if (payeX || rac === 0) {
+  if (payeX && rac > 0) {
     fields.push({
       key: "paiement_client_recu",
       label: "Paiement client reçu (RAC)",

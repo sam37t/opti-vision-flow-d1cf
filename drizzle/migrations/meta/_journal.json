@@ -64,6 +64,27 @@
       "when": 1796115445946,
       "tag": "0008_add_dossier_concentrateur",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796137424664,
+      "tag": "0009_separate_credit_notes_from_cash",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796137490059,
+      "tag": "0010_confirmed_cash_status_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796137737634,
+      "tag": "0011_prevent_credit_driven_status_advancement",
+      "breakpoints": true
     }
   ]
 }

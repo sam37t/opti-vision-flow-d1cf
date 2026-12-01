@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, AlertOctagon, AlertTriangle, Clock, LayoutGrid, List, Phone, PieChart, Search, X } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { isCashPayment } from "@/lib/cash-payments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -295,10 +296,10 @@ function DossiersPage() {
       // Règlements déjà encaissés côté client (paiements partiels)
       const { data: paiements } = await (supabase as any)
         .from("dossier_paiements")
-        .select("dossier_id, part, montant");
+        .select("dossier_id, part, montant, methode, note");
       const paid: Record<string, number> = {};
       ((paiements ?? []) as any[]).forEach((p) => {
-        if (p.part === "mutuelle") return;
+        if (p.part === "mutuelle" || !isCashPayment(p)) return;
         paid[p.dossier_id] = (paid[p.dossier_id] ?? 0) + (Number(p.montant) || 0);
       });
       return rows.map((d) => ({ ...d, paid_client: paid[d.id] ?? 0 }));

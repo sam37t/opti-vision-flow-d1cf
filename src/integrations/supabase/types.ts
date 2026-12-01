@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      dossier_avoirs: {
+        Row: {
+          applique_rac: boolean
+          created_at: string
+          date_avoir: string
+          dossier_id: string
+          facture_reference: string
+          id: string
+          montant: number
+          reference: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          applique_rac?: boolean
+          created_at?: string
+          date_avoir: string
+          dossier_id: string
+          facture_reference?: string
+          id?: string
+          montant: number
+          reference: string
+          source?: string
+        }
+        Update: {
+          applique_rac?: boolean
+          created_at?: string
+          date_avoir?: string
+          dossier_id?: string
+          facture_reference?: string
+          id?: string
+          montant?: number
+          reference?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dossier_avoirs_dossier_id_fkey"
+            columns: ["dossier_id"]
+            isOneToOne: false
+            referencedRelation: "dossiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dossier_history: {
         Row: {
           changed_at: string

@@ -21,3 +21,5 @@
 - [ ] Import automatique des devis Cosium depuis le 01/01/2026 (attend le choix de méthode de Samira).
 - [x] Rapprocher les 20 factures Cosium : dossiers accordés ou non avancés passés à Facturé à la date de facture ; Transmis/Réglé laissés.
 - [x] Créer les dossiers des factures F100002056, F100002057 et F100002072 (statut Facturé).
+
+- [ ] Revérifier tous les dossiers créés/modifiés par les imports Cosium : isoler les avoirs, corriger les faux paiements/statuts et vérifier leur affichage.

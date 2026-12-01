@@ -11,6 +11,7 @@ import {
 import { PaymentMethodSelect } from "@/components/PaymentMethodSelect";
 import { PaymentMethodBadge } from "@/components/PaymentMethodBadge";
 import type { PaymentMethod } from "@/lib/payment-methods";
+import { isCashPayment } from "@/lib/cash-payments";
 import { toast } from "sonner";
 
 export interface Paiement {
@@ -36,7 +37,7 @@ export function useDossierPaiements(dossierId: string, enabled = true) {
         .eq("dossier_id", dossierId)
         .order("date_paiement", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as Paiement[];
+      return ((data ?? []) as Paiement[]).filter(isCashPayment);
     },
   });
 }
@@ -69,6 +70,7 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, enabled 
     mutationFn: async () => {
       const value = Number(montant.replace(",", "."));
       if (!value || value <= 0) throw new Error("Montant invalide");
+      if (methode === "avoir_commercial") throw new Error("Un avoir n’est pas un paiement. Renseignez l’avoir commercial du dossier.");
       const { data: userData } = await supabase.auth.getUser();
       const { error } = await db.from("dossier_paiements").insert({
         dossier_id: dossierId,
@@ -208,7 +210,7 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, enabled 
 
       {paiements.length === 0 && !open && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Wallet className="h-3.5 w-3.5" /> Aucun paiement enregistré — un dossier peut être réglé en plusieurs fois (CB, espèces, chèque, avoir…).
+          <Wallet className="h-3.5 w-3.5" /> Aucun encaissement enregistré.
         </p>
       )}
     </div>
