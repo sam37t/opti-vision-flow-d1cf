@@ -17,3 +17,4 @@
 - [x] Ajouter le concentrateur (portail PEC/remboursement) sur les dossiers et mettre à jour les calculs « Papier » (ex. Henner Amis).
 - [x] Créer les nouveaux dossiers Cosium (15 + SCHREINER lentilles) ; DUGARD et SMAIL non créés (doublons lunettes).
 - [ ] Import automatique des devis Cosium depuis le 01/01/2026 (attend le choix de méthode de Samira).
+- [x] Rapprocher les 20 factures Cosium reçues le 01/12/2026 : 7 statuts mis à jour, 10 déjà corrects, 3 factures sans dossier correspondant.
