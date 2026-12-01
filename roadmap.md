@@ -22,4 +22,5 @@
 - [x] Rapprocher les 20 factures Cosium : dossiers accordés ou non avancés passés à Facturé à la date de facture ; Transmis/Réglé laissés.
 - [x] Créer les dossiers des factures F100002056, F100002057 et F100002072 (statut Facturé).
 
-- [ ] Revérifier tous les dossiers créés/modifiés par les imports Cosium : isoler les avoirs, corriger les faux paiements/statuts et vérifier leur affichage.
+- [x] Corriger les faux paiements AV et les statuts des dossiers importés ; séparer les avoirs ; vérifier les calculs et l’affichage connecté.
+- [ ] Terminer les rapprochements d’avoirs incertains : 176 pièces sans facture associée certaine, 53 imputations à vérifier et 77 libellés AV sans référence de pièce confirmée ; attendre des justificatifs/validation avant toute affectation supplémentaire.
