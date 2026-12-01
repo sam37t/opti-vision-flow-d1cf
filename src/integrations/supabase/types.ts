@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      concentrateurs: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       dossier_avoirs: {
         Row: {
           applique_rac: boolean

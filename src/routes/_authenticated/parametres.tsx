@@ -6,9 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/_authenticated/parametres")({
-  head: () => ({ meta: [{ title: "Paramètres — Optique Suivi" }] }),
+  head: () => ({ meta: [{ title: "Paramètres — Optique Suivi" }, { name: "description", content: "Mutuelles, concentrateurs PEC et types de verres d’OptiVision." }, { property: "og:title", content: "Paramètres — Optique Suivi" }, { property: "og:description", content: "Mutuelles, concentrateurs PEC et types de verres d’OptiVision." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Parametres,
 });
 
@@ -31,6 +32,17 @@ function Parametres() {
       />
 
       <ManagedList
+        title="Concentrateurs (PEC et remboursement)"
+        description="Portails de prise en charge et de suivi des remboursements."
+        table="concentrateurs"
+        queryKeys={[["concentrateurs"]]}
+        placeholder="Nom du concentrateur"
+        addedLabel="Concentrateur ajouté"
+        confirmDelete="Supprimer ce concentrateur ?"
+        allowDelete={false}
+      />
+
+      <ManagedList
         title="Types de verres"
         description="Gérez la liste des types de verres proposés dans les formulaires."
         table="types_verres"
@@ -44,18 +56,31 @@ function Parametres() {
 }
 
 function ManagedList({
-  title, description, table, queryKeys, placeholder, addedLabel, confirmDelete,
+  title, description, table, queryKeys, placeholder, addedLabel, confirmDelete, allowDelete = true,
 }: {
   title: string;
   description: string;
-  table: "mutuelles" | "types_verres";
+  table: "mutuelles" | "types_verres" | "concentrateurs";
   queryKeys: string[][];
   placeholder: string;
   addedLabel: string;
   confirmDelete: string;
+  allowDelete?: boolean;
 }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const { data: canEdit = false } = useQuery({
+    queryKey: ["can-edit", user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      if (!user) return false;
+      const { data, error } = await supabase.rpc("can_edit", { _user_id: user.id });
+      if (error) throw error;
+      return data === true;
+    },
+  });
   const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: queryKeys[0],
@@ -71,9 +96,11 @@ function ManagedList({
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     const n = name.trim();
-    if (!n) return;
+    if (!n || !canEdit || saving) return;
+    setSaving(true);
     const { error } = await supabase.from(table).insert({ name: n });
-    if (error) toast.error(error.message);
+    setSaving(false);
+    if (error) toast.error(error.code === "23505" ? "Ce nom existe déjà dans la liste." : error.message);
     else {
       toast.success(addedLabel);
       setName("");
@@ -82,6 +109,7 @@ function ManagedList({
   };
 
   const remove = async (id: string) => {
+    if (!canEdit) return;
     if (!confirm(confirmDelete)) return;
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (error) toast.error(error.message);
@@ -93,10 +121,10 @@ function ManagedList({
       <h2 className="mb-1 text-base font-semibold">{title}</h2>
       <p className="mb-4 text-sm text-muted-foreground">{description}</p>
 
-      <form onSubmit={add} className="mb-4 flex gap-2">
-        <Input placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
-        <Button type="submit" className="gap-1.5"><Plus className="h-4 w-4" /> Ajouter</Button>
-      </form>
+      {canEdit && <form onSubmit={add} className="mb-4 flex gap-2">
+        <Input aria-label={placeholder} placeholder={placeholder} value={name} maxLength={table === "concentrateurs" ? 120 : undefined} onChange={(e) => setName(e.target.value)} />
+        <Button type="submit" disabled={saving || !name.trim()} className="shrink-0 gap-1.5"><Plus className="h-4 w-4" /> Ajouter</Button>
+      </form>}
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Chargement...</p>
@@ -107,9 +135,9 @@ function ManagedList({
           {items.map((m) => (
             <li key={m.id} className="flex items-center justify-between px-3 py-2 text-sm">
               <span>{m.name}</span>
-              <Button variant="ghost" size="icon" onClick={() => remove(m.id)} title="Supprimer">
+               {canEdit && allowDelete && <Button variant="ghost" size="icon" onClick={() => remove(m.id)} title="Supprimer">
                 <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
+               </Button>}
             </li>
           ))}
         </ul>

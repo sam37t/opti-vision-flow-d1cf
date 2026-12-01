@@ -4,6 +4,7 @@
 export const PAPIER = "Papier";
 
 export const CONCENTRATEURS = [
+  "Actil",
   "APGIS",
   "SP Santé",
   "Viamedis",
@@ -17,6 +18,16 @@ export const CONCENTRATEURS = [
   "Ameli (CSS)",
   PAPIER,
 ] as const;
+
+/** Shared catalogue plus historical selection, without case-only duplicates. */
+export function concentrateurOptions(names: readonly string[], value = ""): string[] {
+  const unique = new Map<string, string>();
+  for (const name of [...names, value]) {
+    const trimmed = name.trim();
+    if (trimmed && !unique.has(trimmed.toLocaleLowerCase("fr"))) unique.set(trimmed.toLocaleLowerCase("fr"), trimmed);
+  }
+  return [...unique.values()].sort((a, b) => a.localeCompare(b, "fr"));
+}
 
 function norm(s: string | null | undefined): string {
   return (s ?? "")

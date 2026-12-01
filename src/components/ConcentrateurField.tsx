@@ -1,11 +1,14 @@
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CONCENTRATEURS, PAPIER } from "@/lib/concentrateurs";
+import { useQuery } from "@tanstack/react-query";
+import { CONCENTRATEURS, PAPIER, concentrateurOptions } from "@/lib/concentrateurs";
+import { concentrateursQueryOptions } from "@/lib/concentrateurs-query";
 
 const NONE = "__none__";
 
 export function ConcentrateurField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const options = value && !(CONCENTRATEURS as readonly string[]).includes(value) ? [value, ...CONCENTRATEURS] : CONCENTRATEURS;
+  const { data, error } = useQuery(concentrateursQueryOptions);
+  const options = concentrateurOptions(data?.map((item) => item.name) ?? CONCENTRATEURS, value);
   return (
     <div className="space-y-2">
       <Label htmlFor="concentrateur">Concentrateur (PEC et remboursement)</Label>
@@ -18,6 +21,7 @@ export function ConcentrateurField({ value, onChange }: { value: string; onChang
           ))}
         </SelectContent>
       </Select>
+      {error && <p className="text-xs text-destructive">Impossible de charger les concentrateurs ajoutés.</p>}
     </div>
   );
 }

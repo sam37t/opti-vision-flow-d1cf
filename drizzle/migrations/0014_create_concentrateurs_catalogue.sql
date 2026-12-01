@@ -1,0 +1,11 @@
+CREATE TABLE public.concentrateurs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL CHECK (name = btrim(name) AND length(name) BETWEEN 1 AND 120), created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.concentrateurs TO authenticated;
+GRANT ALL ON public.concentrateurs TO service_role;
+ALTER TABLE public.concentrateurs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Staff can read concentrateurs" ON public.concentrateurs FOR SELECT TO authenticated USING (public.is_staff(auth.uid()));
+CREATE POLICY "Editors can insert concentrateurs" ON public.concentrateurs FOR INSERT TO authenticated WITH CHECK (public.can_edit(auth.uid()));
+CREATE POLICY "Editors can update concentrateurs" ON public.concentrateurs FOR UPDATE TO authenticated USING (public.can_edit(auth.uid())) WITH CHECK (public.can_edit(auth.uid()));
+CREATE POLICY "Editors can delete concentrateurs" ON public.concentrateurs FOR DELETE TO authenticated USING (public.can_edit(auth.uid()));
+CREATE UNIQUE INDEX concentrateurs_name_unique ON public.concentrateurs (lower(btrim(name)));
+INSERT INTO public.concentrateurs (name) VALUES ('Actil'), ('APGIS'), ('SP Santé'), ('Viamedis'), ('Almerys'), ('Oxantis'), ('Isanté'), ('Mercer'), ('Filhet-Allard'), ('Ociane'), ('Korélio'), ('Ameli (CSS)'), ('Papier');
+INSERT INTO public.concentrateurs (name) SELECT DISTINCT ON (lower(btrim(concentrateur))) btrim(concentrateur) FROM public.dossiers WHERE concentrateur IS NOT NULL AND btrim(concentrateur) <> '' ON CONFLICT DO NOTHING;

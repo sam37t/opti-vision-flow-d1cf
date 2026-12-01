@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { isSansTp, suggestConcentrateur, PAPIER } from "./concentrateurs";
+import { isSansTp, suggestConcentrateur, PAPIER, concentrateurOptions } from "./concentrateurs";
+
+test("les concentrateurs personnalisés sont proposés sans doublons de casse", () => {
+  assert.deepEqual(concentrateurOptions(["Actil", " ACTIL ", "Nouveau portail"], "Ancien portail"), ["Actil", "Ancien portail", "Nouveau portail"]);
+});
+
+test("Actil conserve le tiers payant mutuelle", () => {
+  assert.equal(isSansTp({ mutuelle: "Mutuelle", concentrateur: "Actil" }), false);
+});
 
 test("Dynalis passe par APGIS", () => assert.equal(suggestConcentrateur("Dynalis"), "APGIS"));
 test("Henner Amis = Papier (pas de TP)", () => {

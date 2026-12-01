@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Concentrator choices use the shared staff-readable `concentrateurs` catalogue with `can_edit` writes; keep historical selections and invalidate its query after additions so dossier forms share new portals.
+
 - Monthly accounting reminders use Europe/Paris calendar dates and per-user session dismissal; keep date eligibility in a tested browser-safe helper to avoid SSR hydration differences.
 
 - Accounting reads a private, dated Cosium export snapshot through a staff-authenticated server function; never bundle company financial records into the public client or treat the snapshot as live synchronization.

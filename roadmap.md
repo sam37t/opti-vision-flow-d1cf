@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Permettre l’ajout de concentrateurs dans Paramètres, proposer Actil et vérifier leur sélection dans les dossiers.
+
 - [x] Ajouter et vérifier le rappel mensuel destiné à Samira dans OptiVision.
 - [ ] Envoyer le rappel par e-mail le 1er du mois : attend la configuration du domaine d’envoi.
 
