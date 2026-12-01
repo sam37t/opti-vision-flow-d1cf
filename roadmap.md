@@ -15,5 +15,5 @@
 - [x] Retirer l’essai d’analyse IA des retards à la demande de Samira.
 - [x] Publier les changements acceptés (retrait de l’analyse IA).
 - [x] Ajouter le concentrateur (portail PEC/remboursement) sur les dossiers et mettre à jour les calculs « Papier » (ex. Henner Amis).
-- [ ] Créer les nouveaux dossiers Cosium validés (attend les réponses de Samira sur SCHREINER, DUGARD, SMAIL et le statut initial).
+- [x] Créer les 15 nouveaux dossiers Cosium (À traiter). Reste : SCHREINER, DUGARD, SMAIL selon réponse de Samira.
 - [ ] Import automatique des devis Cosium depuis le 01/01/2026 (attend le choix de méthode de Samira).
