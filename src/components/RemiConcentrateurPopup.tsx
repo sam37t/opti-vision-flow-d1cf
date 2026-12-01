@@ -34,9 +34,9 @@ export function RemiConcentrateurPopup() {
     <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Rémi, concentrateur à préciser</DialogTitle>
+          <DialogTitle>Rappel : concentrateurs à renseigner</DialogTitle>
           <DialogDescription>
-            Pour ces dossiers, on ne sait pas sur quel portail faire la PEC et suivre le remboursement. Merci d'indiquer le concentrateur sur chaque fiche.
+            Pour un bon suivi des PEC et des remboursements, merci de renseigner le concentrateur manquant sur chacun de ces dossiers ({rows.length}).
           </DialogDescription>
         </DialogHeader>
         <ul className="max-h-72 space-y-1 overflow-y-auto">
