@@ -34,9 +34,9 @@ export function RemiConcentrateurPopup() {
     <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Rappel : concentrateurs à renseigner</DialogTitle>
+          <DialogTitle>Rémi — rappel : concentrateurs à renseigner</DialogTitle>
           <DialogDescription>
-            Pour un bon suivi des PEC et des remboursements, merci de renseigner le concentrateur manquant sur chacun de ces dossiers ({rows.length}).
+            Rémi, pour un bon suivi des PEC et des remboursements, merci de renseigner le concentrateur manquant sur chacun de ces dossiers ({rows.length}).
           </DialogDescription>
         </DialogHeader>
         <ul className="max-h-72 space-y-1 overflow-y-auto">
