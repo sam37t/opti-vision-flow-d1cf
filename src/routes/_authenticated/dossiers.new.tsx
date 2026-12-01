@@ -69,7 +69,7 @@ function NewDossierPage() {
         client_prenom: String(fd.get("client_prenom")),
         telephone: String(fd.get("telephone") || ""),
         mutuelle,
-        concentrateur: concentrateur || suggestConcentrateur(mutuelle),
+        concentrateur: concentrateur || suggestConcentrateur(mutuelle, typeDossier),
         type_verres: typeVerres,
         montant_devis: parseNum(fd.get("montant_devis")) ?? 0,
         montant_pec: parseNum(fd.get("montant_pec")),
@@ -117,8 +117,8 @@ function NewDossierPage() {
               value={mutuelleInput}
               onChange={(e) => {
                 const v = e.target.value;
-                const s = suggestConcentrateur(v);
-                if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelleInput))) setConcentrateur(s);
+                const s = suggestConcentrateur(v, typeDossier);
+                if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelleInput, typeDossier))) setConcentrateur(s);
                 setMutuelleInput(v);
               }}
             />

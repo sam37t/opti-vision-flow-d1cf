@@ -163,7 +163,7 @@ function DossierDetail() {
       setClientPrenom(dd.client_prenom ?? "");
       setTelephone(dd.telephone ?? "");
       setMutuelle(dd.mutuelle ?? "");
-      setConcentrateur(dd.concentrateur || suggestConcentrateur(dd.mutuelle));
+      setConcentrateur(dd.concentrateur || suggestConcentrateur(dd.mutuelle, dd.type_dossier));
       setTypeVerres(dd.type_verres ?? "");
       setTypeDossier((dd.type_dossier as any) ?? "lunettes");
       setDevis(dd.montant_devis?.toString() ?? "");
@@ -489,8 +489,8 @@ function DossierDetail() {
                   value={mutuelle}
                   onChange={(e) => {
                     const v = e.target.value;
-                    const s = suggestConcentrateur(v);
-                    if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelle))) setConcentrateur(s);
+                    const s = suggestConcentrateur(v, typeDossier);
+                    if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelle, typeDossier))) setConcentrateur(s);
                     setMutuelle(v);
                   }}
                   list="mutuelles-list-detail"
