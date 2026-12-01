@@ -39,6 +39,7 @@ const RULES: Array<[RegExp, string]> = [
   [/ociane/, "Ociane"],
   [/^isante/, "Isanté"],
   [/^korelio/, "Korélio"],
+  [/boissi[eè]re/, "Korélio"],
   [/^(cmu|css)\b/, "Ameli (CSS)"],
 ];
 
