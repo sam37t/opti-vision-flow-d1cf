@@ -10,3 +10,4 @@
 - Database writes go through public.can_edit (gérante role or Rémi); other staff are read-only, per owner's rule.
 - Dossiers carry `concentrateur` (PEC/reimbursement portal) separate from `mutuelle`; "no TP" is decided by src/lib/concentrateurs.ts `isSansTp` everywhere amounts are computed, so mutuelle/client due stay consistent.
 - isSansTp also treats Dynalis + lentilles as no-TP (owner rule: Dynalis never pays TP for lenses).
+- Bank statement data on the accounting page is stored as monthly/category aggregates only (accounting-bank.server.ts), never line-level transactions, to keep private banking detail out of payloads.

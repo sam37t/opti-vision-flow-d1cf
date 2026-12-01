@@ -2,6 +2,10 @@ export type AccountingDocument = { kind: string; reference: string; date: string
 export type SettlementSummary = { type: string; count: number; amount: number; credit: number; collected: number };
 export type AccountingSnapshot = { asOf: string; sources: string[]; documents: AccountingDocument[]; settlements: SettlementSummary[] };
 
+export type BankMonth = { month: string; in: number; out: number; balance: number };
+export type BankYear = { opening: number; closing: number; to: string; months: BankMonth[]; expenses: { label: string; amount: number }[]; income: { label: string; amount: number }[] };
+export type BankSnapshot = { years: Record<string, BankYear>; journals: Record<string, { ht: number; ttc: number; vat: number; source: string }> };
+
 export function accountingTotals(documents: AccountingDocument[]) {
   const totals = { ht: 0, ttc: 0, vat: 0, invoices: 0, credits: 0, grossHt: 0, grossTtc: 0, creditHt: 0, creditTtc: 0, invoiceBalance: 0, creditBalance: 0 };
   for (const d of documents) {

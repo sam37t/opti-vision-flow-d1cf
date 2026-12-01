@@ -9,5 +9,6 @@ export const getAccounting = createServerFn({ method: 'GET' })
     if (error || !staff) throw new Error('Accès réservé à l’équipe Optic House.');
     setResponseHeader('Cache-Control', 'private, no-store');
     const { accountingSnapshot } = await import('./accounting-snapshot.server');
-    return accountingSnapshot;
+    const { bankSnapshot } = await import('./accounting-bank.server');
+    return { ...accountingSnapshot, bank: bankSnapshot };
   });
