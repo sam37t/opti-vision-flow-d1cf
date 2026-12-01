@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedComptabiliteRouteImport } from './routes/_authenticated/comptabilite'
 import { Route as AuthenticatedConnexionsRouteImport } from './routes/_authenticated/connexions'
 import { Route as AuthenticatedFacturesRouteImport } from './routes/_authenticated/factures'
 import { Route as AuthenticatedImportRouteImport } from './routes/_authenticated/import'
@@ -42,6 +43,12 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedComptabiliteRoute =
+  AuthenticatedComptabiliteRouteImport.update({
+    id: '/comptabilite',
+    path: '/comptabilite',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedConnexionsRoute = AuthenticatedConnexionsRouteImport.update({
   id: '/connexions',
   path: '/connexions',
@@ -95,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/comptabilite': typeof AuthenticatedComptabiliteRoute
   '/connexions': typeof AuthenticatedConnexionsRoute
   '/factures': typeof AuthenticatedFacturesRoute
   '/import': typeof AuthenticatedImportRoute
@@ -108,6 +116,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/comptabilite': typeof AuthenticatedComptabiliteRoute
   '/connexions': typeof AuthenticatedConnexionsRoute
   '/factures': typeof AuthenticatedFacturesRoute
   '/import': typeof AuthenticatedImportRoute
@@ -124,6 +133,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/comptabilite': typeof AuthenticatedComptabiliteRoute
   '/_authenticated/connexions': typeof AuthenticatedConnexionsRoute
   '/_authenticated/factures': typeof AuthenticatedFacturesRoute
   '/_authenticated/import': typeof AuthenticatedImportRoute
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/comptabilite'
     | '/connexions'
     | '/factures'
     | '/import'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/reset-password'
+    | '/comptabilite'
     | '/connexions'
     | '/factures'
     | '/import'
@@ -169,6 +181,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/comptabilite'
     | '/_authenticated/connexions'
     | '/_authenticated/factures'
     | '/_authenticated/import'
@@ -215,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/comptabilite': {
+      id: '/_authenticated/comptabilite'
+      path: '/comptabilite'
+      fullPath: '/comptabilite'
+      preLoaderRoute: typeof AuthenticatedComptabiliteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/connexions': {
@@ -284,6 +304,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedComptabiliteRoute: typeof AuthenticatedComptabiliteRoute
   AuthenticatedConnexionsRoute: typeof AuthenticatedConnexionsRoute
   AuthenticatedFacturesRoute: typeof AuthenticatedFacturesRoute
   AuthenticatedImportRoute: typeof AuthenticatedImportRoute
@@ -297,6 +318,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedComptabiliteRoute: AuthenticatedComptabiliteRoute,
   AuthenticatedConnexionsRoute: AuthenticatedConnexionsRoute,
   AuthenticatedFacturesRoute: AuthenticatedFacturesRoute,
   AuthenticatedImportRoute: AuthenticatedImportRoute,

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Créer la page Comptabilité : ventes nettes d’avoirs, évolution mensuelle, règlements Cosium et TVA collectée ; vérifier les filtres et exports sans modifier les dossiers.
+
 - [x] Rendre les camemberts et les mutuelles cliquables, conserver les filtres et vérifier le retour depuis un dossier.
 
 - [x] Aligner le tri sur le retard visible des alertes et éviter les compteurs contradictoires ; vérifier Liste et Kanban.

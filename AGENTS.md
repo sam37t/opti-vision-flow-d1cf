@@ -1,5 +1,9 @@
 # Architecture rules
 
+- Accounting reads a private, dated Cosium export snapshot through a staff-authenticated server function; never bundle company financial records into the public client or treat the snapshot as live synchronization.
+- Accounting sums signed invoices and credit notes in integer cents, excludes quotes, and derives collected VAT from exported TTC minus HT; payable VAT and profit remain unavailable without purchase/expense data.
+- Keep Cosium settlement summary separate from cash-bank confirmation and invoice balances; AV allocations and summary/detail differences must not be silently treated as new cash receipts.
+
 - Load the dossier distribution view lazily and derive its aggregates from the filtered dossier list; this keeps the default Kanban lightweight and avoids duplicate data requests.
 - Persist distribution drill-down and display mode in search parameters, and select matching rows from the existing filtered results; dossier return links retain the selection without another data request.
 - Use the shared dossier-priority comparator for filtered results: quote and unpaid transmission delays use their stage dates, other statuses use the last status change; display one matching delay counter across list and Kanban to avoid contradictory ages.

@@ -1,6 +1,6 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { LayoutDashboard, FolderKanban, LogOut, Plus, Settings, Receipt, Archive, KeyRound, PhoneCall, CalendarClock } from "lucide-react";
+import { LayoutDashboard, FolderKanban, LogOut, Plus, Settings, Receipt, Archive, KeyRound, PhoneCall, CalendarClock, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logoAsset from "@/assets/optic-house-logo.jpg.asset.json";
 import { MessagesPanel } from "@/components/MessagesPanel";
@@ -48,6 +48,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <NavLink to="/dossiers" icon={<FolderKanban className="h-4 w-4" />}>Dossiers</NavLink>
           <NavLink to="/dossiers" search={{ appeler: "1" }} icon={<PhoneCall className="h-4 w-4" />}>Appeler Mutuelle</NavLink>
           <NavLink to="/factures" icon={<Receipt className="h-4 w-4" />}>Factures</NavLink>
+          <NavLink to="/comptabilite" search={{ year: "2026", month: "all", unit: "ht", tab: "overview" }} icon={<BarChart3 className="h-4 w-4" />}>Comptabilité</NavLink>
           <NavLink to="/dossiers/archives" icon={<Archive className="h-4 w-4" />}>Archives</NavLink>
           <NavLink to="/connexions" icon={<KeyRound className="h-4 w-4" />}>Connexion</NavLink>
           <NavLink to="/parametres" icon={<Settings className="h-4 w-4" />}>Paramètres</NavLink>
