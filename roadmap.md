@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Ajouter et vérifier le rappel mensuel destiné à Samira dans OptiVision.
+- [ ] Envoyer le rappel par e-mail le 1er du mois : attend la configuration du domaine d’envoi.
+
 - [x] Créer la page Comptabilité : ventes nettes d’avoirs, évolution mensuelle, règlements Cosium et TVA collectée ; vérifier les filtres et exports sans modifier les dossiers.
 
 - [x] Rendre les camemberts et les mutuelles cliquables, conserver les filtres et vérifier le retour depuis un dossier.

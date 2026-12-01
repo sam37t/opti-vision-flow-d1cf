@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import logoAsset from "@/assets/optic-house-logo.jpg.asset.json";
 import { MessagesPanel } from "@/components/MessagesPanel";
 import { RemiConcentrateurPopup } from "@/components/RemiConcentrateurPopup";
+import { AccountingMonthlyReminder } from "@/components/AccountingMonthlyReminder";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -57,6 +58,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
       <RemiConcentrateurPopup />
+      <AccountingMonthlyReminder />
     </div>
   );
 }

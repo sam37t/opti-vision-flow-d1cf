@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Monthly accounting reminders use Europe/Paris calendar dates and per-user session dismissal; keep date eligibility in a tested browser-safe helper to avoid SSR hydration differences.
+
 - Accounting reads a private, dated Cosium export snapshot through a staff-authenticated server function; never bundle company financial records into the public client or treat the snapshot as live synchronization.
 - Accounting sums signed invoices and credit notes in integer cents, excludes quotes, and derives collected VAT from exported TTC minus HT; payable VAT and profit remain unavailable without purchase/expense data.
 - Keep Cosium settlement summary separate from cash-bank confirmation and invoice balances; AV allocations and summary/detail differences must not be silently treated as new cash receipts.
