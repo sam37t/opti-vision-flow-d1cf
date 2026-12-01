@@ -430,6 +430,7 @@ function DossierDetail() {
             dossierId={id}
             resteACharge={racLive}
             montantPec={pecNum}
+            montantSs={ssNum}
             enabled={authReady}
           />
           <DossierAvoirs dossierId={id} enabled={authReady} />

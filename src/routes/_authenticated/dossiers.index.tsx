@@ -299,7 +299,7 @@ function DossiersPage() {
         .select("dossier_id, part, montant, methode, note");
       const paid: Record<string, number> = {};
       ((paiements ?? []) as any[]).forEach((p) => {
-        if (p.part === "mutuelle" || !isCashPayment(p)) return;
+        if (p.part !== "client" || !isCashPayment(p)) return;
         paid[p.dossier_id] = (paid[p.dossier_id] ?? 0) + (Number(p.montant) || 0);
       });
       return rows.map((d) => ({ ...d, paid_client: paid[d.id] ?? 0 }));

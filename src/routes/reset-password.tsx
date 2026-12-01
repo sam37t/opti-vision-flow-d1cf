@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Réinitialiser le mot de passe — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Réinitialiser le mot de passe — Optique Suivi"}, {"name": "description", "content": "Réinitialisation du mot de passe de votre compte OptiVision."}, {"property": "og:title", "content": "Réinitialiser le mot de passe — Optique Suivi"}, {"property": "og:description", "content": "Réinitialisation du mot de passe de votre compte OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: ResetPasswordPage,
 });
 

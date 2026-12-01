@@ -16,7 +16,7 @@ const isArchived = (d: { status: string | null }) =>
   !!d.status && (TERMINAL_STATUSES as readonly string[]).includes(d.status);
 
 export const Route = createFileRoute("/_authenticated/import")({
-  head: () => ({ meta: [{ title: "Import Excel — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Import Excel — Optique Suivi"}, {"name": "description", "content": "Rapprochement des fichiers clients et des dossiers existants dans OptiVision."}, {"property": "og:title", "content": "Import Excel — Optique Suivi"}, {"property": "og:description", "content": "Rapprochement des fichiers clients et des dossiers existants dans OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: ImportPage,
 });
 

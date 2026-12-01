@@ -14,7 +14,7 @@ import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/_authenticated/dossiers/new")({
-  head: () => ({ meta: [{ title: "Nouveau dossier — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Nouveau dossier — Optique Suivi"}, {"name": "description", "content": "Création d’un dossier lunettes ou lentilles dans OptiVision."}, {"property": "og:title", "content": "Nouveau dossier — Optique Suivi"}, {"property": "og:description", "content": "Création d’un dossier lunettes ou lentilles dans OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: NewDossierPage,
 });
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Créer la page Comptabilité : ventes nettes d’avoirs, évolution mensuelle, règlements Cosium et TVA collectée ; vérifier les filtres et exports sans modifier les dossiers.
+- [x] Créer la page Comptabilité : ventes nettes d’avoirs, évolution mensuelle, règlements Cosium et TVA collectée ; vérifier les filtres et exports sans modifier les dossiers.
 
 - [x] Rendre les camemberts et les mutuelles cliquables, conserver les filtres et vérifier le retour depuis un dossier.
 
@@ -24,3 +24,6 @@
 
 - [x] Corriger les faux paiements AV et les statuts des dossiers importés ; séparer les avoirs ; vérifier les calculs et l’affichage connecté.
 - [ ] Terminer les rapprochements d’avoirs incertains : 176 pièces sans facture associée certaine, 53 imputations à vérifier et 77 libellés AV sans référence de pièce confirmée ; attendre des justificatifs/validation avant toute affectation supplémentaire.
+
+- [x] Afficher les dossiers avec reste client sans avoir confirmé pour préparation dans Cosium, et intégrer les encaissements TPSV distincts avec montants/dates exacts.
+- [ ] Rapprocher les 160 encaissements TPSV restants (163,65 €) : correspondance facture/dossier non certaine, justificatifs nécessaires ; liste disponible dans Équilibrage.

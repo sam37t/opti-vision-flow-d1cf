@@ -7,6 +7,7 @@ import {
 } from "recharts";
 import { isSansTp } from "@/lib/concentrateurs";
 import { isCashPayment } from "@/lib/cash-payments";
+import { clientExpectedCents } from "@/lib/dossier-balances";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { matchesAmountQuery } from "@/lib/dossier-search";
 import type { PaymentMethod } from "@/lib/payment-methods";
 
 export const Route = createFileRoute("/_authenticated/factures")({
-  head: () => ({ meta: [{ title: "Factures en attente — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Factures en attente — Optique Suivi"}, {"name": "description", "content": "Suivi des factures et soldes clients, mutuelles et Sécurité sociale dans OptiVision."}, {"property": "og:title", "content": "Factures en attente — Optique Suivi"}, {"property": "og:description", "content": "Suivi des factures et soldes clients, mutuelles et Sécurité sociale dans OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: FacturesPage,
 });
 
@@ -29,6 +30,7 @@ type Dossier = {
   concentrateur?: string | null;
   montant_pec: number | null;
   montant_devis: number | null;
+  montant_ss: number | null;
   transmis_mutuelle: boolean;
   transmis_mutuelle_at: string | null;
   facture_cosium: boolean;
@@ -45,6 +47,7 @@ type Dossier = {
   paiement_mutuelle_recu_at: string | null;
   paid_client?: number;
   paid_mutuelle?: number;
+  paid_ss?: number;
 };
 
 function daysSince(iso: string | null): number | null {
@@ -111,13 +114,10 @@ function computeDue(d: Dossier) {
     ? 0
     : Math.max(0, Math.round((mutuelleExpected - paidMutuelle) * 100) / 100);
 
-  let clientExpected = Math.max(0, rac);
-  if (isPapiers) {
-    // Sans TP, le client doit l'intégralité (devis - avoir), pas seulement le reste à charge.
-    clientExpected = Math.max(0, (Number(d.montant_devis) || 0) - avoir);
-  } else if (clientExpected === 0 && pec === 0 && rac === 0 && (d.facture_client || isLentilles)) {
-    clientExpected = Math.max(0, (Number(d.montant_devis) || 0) - avoir);
-  }
+  const clientExpected = clientExpectedCents(d) / 100;
+  const ssExpected = Number(d.montant_ss) || 0;
+  const ssPaid = Number(d.paid_ss) || 0;
+  const ssDue = Math.max(0, Math.round((ssExpected - ssPaid) * 100) / 100);
   const clientPaid = !!d.paiement_client_recu;
   const clientDue = clientPaid
     ? 0
@@ -132,7 +132,8 @@ function computeDue(d: Dossier) {
     clientDue,
     clientPaid,
     paidClient,
-    total: mutuelleDue + clientDue,
+    ssExpected, ssPaid, ssDue,
+    total: mutuelleDue + clientDue + ssDue,
   };
 }
 
@@ -157,7 +158,7 @@ function FacturesPage() {
       const { data, error } = await supabase
         .from("dossiers")
         .select(
-          "id, status, client_nom, client_prenom, mutuelle, concentrateur, montant_pec, montant_devis, transmis_mutuelle, transmis_mutuelle_at, facture_cosium, facture_cosium_at, facture_client, facture_client_at, reste_a_charge, avoir_commercial, reste_a_charge_payment_method, type_dossier, paiement_client_recu, paiement_client_recu_at, paiement_mutuelle_recu, paiement_mutuelle_recu_at",
+          "id, status, client_nom, client_prenom, mutuelle, concentrateur, montant_pec, montant_devis, montant_ss, transmis_mutuelle, transmis_mutuelle_at, facture_cosium, facture_cosium_at, facture_client, facture_client_at, reste_a_charge, avoir_commercial, reste_a_charge_payment_method, type_dossier, paiement_client_recu, paiement_client_recu_at, paiement_mutuelle_recu, paiement_mutuelle_recu_at",
         )
         .or("facture_cosium.eq.true,transmis_mutuelle.eq.true,transmis_mutuelle_at.not.is.null,facture_client.eq.true,status.eq.regle_partiel")
         .order("transmis_mutuelle_at", { ascending: true, nullsFirst: false });
@@ -168,12 +169,13 @@ function FacturesPage() {
       const { data: paiements } = await (supabase as any)
         .from("dossier_paiements")
         .select("dossier_id, part, montant, methode, note");
-      const paid: Record<string, { client: number; mutuelle: number }> = {};
+      const paid: Record<string, { client: number; mutuelle: number; ss: number }> = {};
       ((paiements ?? []) as any[]).forEach((p) => {
         if (!isCashPayment(p)) return;
-        const e = (paid[p.dossier_id] ??= { client: 0, mutuelle: 0 });
+        const e = (paid[p.dossier_id] ??= { client: 0, mutuelle: 0, ss: 0 });
         if (p.part === "mutuelle") e.mutuelle += Number(p.montant) || 0;
-        else e.client += Number(p.montant) || 0;
+        else if (p.part === "client") e.client += Number(p.montant) || 0;
+        else if (p.part === "securite_sociale") e.ss += Number(p.montant) || 0;
       });
 
       const result = ((data ?? []) as Dossier[])
@@ -181,6 +183,7 @@ function FacturesPage() {
           ...d,
           paid_client: paid[d.id]?.client ?? 0,
           paid_mutuelle: paid[d.id]?.mutuelle ?? 0,
+          paid_ss: paid[d.id]?.ss ?? 0,
         }))
         .filter((d) => d.status !== "regle" && computeDue(d).total > 0);
       const methods: Record<string, PaymentMethod | null> = {};
@@ -475,6 +478,7 @@ function FacturesPage() {
                           {isLentilles && <LensBadge />}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
+                          {due.ssExpected > 0 && <span className="text-xs text-muted-foreground">SS : {due.ssPaid.toFixed(2)} € / {due.ssExpected.toFixed(2)} €{due.ssDue > 0 ? ` · reste ${due.ssDue.toFixed(2)} €` : " · soldée"}</span>}
                           {due.mutuelleExpected > 0 && (
                             <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${due.mutuellePaid ? "bg-sky-100 text-sky-500 line-through" : "bg-sky-100 text-sky-800"}`}>
                               Mutuelle {due.mutuelleExpected.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}€

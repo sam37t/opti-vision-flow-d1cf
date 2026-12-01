@@ -18,7 +18,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { isCashPayment } from "@/lib/cash-payments";
 
 export const Route = createFileRoute("/_authenticated/recap")({
-  head: () => ({ meta: [{ title: "Récapitulatif du jour — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Récapitulatif du jour — Optique Suivi"}, {"name": "description", "content": "Récapitulatif quotidien des dossiers, paiements et actions dans OptiVision."}, {"property": "og:title", "content": "Récapitulatif du jour — Optique Suivi"}, {"property": "og:description", "content": "Récapitulatif quotidien des dossiers, paiements et actions dans OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: RecapJour,
 });
 
@@ -321,7 +321,7 @@ function RecapJour() {
           <ul className="divide-y">
             {payments.map((p) => {
               const dossier = p.dossier as any;
-              const partLabel = p.part === "mutuelle" ? "Mutuelle" : p.part === "client" ? "Client" : p.part;
+              const partLabel = p.part === "mutuelle" ? "Mutuelle" : p.part === "client" ? "Client" : p.part === "securite_sociale" ? "Sécurité sociale" : p.part;
               return (
                 <li key={p.id} className="py-2">
                   <Link to="/dossiers/$id" params={{ id: p.dossier_id }} className="flex items-center justify-between gap-3 text-sm hover:underline">

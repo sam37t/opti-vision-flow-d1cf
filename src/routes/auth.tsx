@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Connexion — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Connexion — Optique Suivi"}, {"name": "description", "content": "Connexion sécurisée à OptiVision pour le suivi des dossiers Optic House."}, {"property": "og:title", "content": "Connexion — Optique Suivi"}, {"property": "og:description", "content": "Connexion sécurisée à OptiVision pour le suivi des dossiers Optic House."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: AuthPage,
 });
 

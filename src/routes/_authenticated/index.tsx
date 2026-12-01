@@ -8,13 +8,14 @@ const HOME_SEARCH_KEY = "optic-house:home-search";
 import { AlertOctagon, AlertTriangle, FolderKanban, TrendingUp, Wallet, Receipt, BadgeEuro, Search, X, Files, FileText, Phone } from "lucide-react";
 import { isSansTp } from "@/lib/concentrateurs";
 import { isCashPayment } from "@/lib/cash-payments";
+import { clientExpectedCents } from "@/lib/dossier-balances";
 import { supabase } from "@/integrations/supabase/client";
 import { DOSSIER_STATUSES, STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
 import { StatusBadge } from "@/components/StatusBadge";
 import { WeeklyRoadmap } from "@/components/WeeklyRoadmap";
 
 export const Route = createFileRoute("/_authenticated/")({
-  head: () => ({ meta: [{ title: "Tableau de bord — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Tableau de bord — Optique Suivi"}, {"name": "description", "content": "Tableau de bord OptiVision : dossiers, retards et paiements de l’équipe Optic House."}, {"property": "og:title", "content": "Tableau de bord — Optique Suivi"}, {"property": "og:description", "content": "Tableau de bord OptiVision : dossiers, retards et paiements de l’équipe Optic House."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: Dashboard,
 });
 
@@ -28,7 +29,7 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dossiers")
-        .select("id, client_nom, client_prenom, mutuelle, concentrateur, status, montant_devis, montant_pec, reste_a_charge, avoir_commercial, probleme, last_status_change_at, created_at, facture_cosium, facture_cosium_at, facture_client, transmis_mutuelle, paiement_client_recu, paiement_mutuelle_recu, paiement_recu, type_dossier, pec_a_demander_le, appeler_mutuelle")
+        .select("id, client_nom, client_prenom, mutuelle, concentrateur, status, montant_devis, montant_pec, montant_ss, reste_a_charge, avoir_commercial, probleme, last_status_change_at, created_at, facture_cosium, facture_cosium_at, facture_client, transmis_mutuelle, paiement_client_recu, paiement_mutuelle_recu, paiement_recu, type_dossier, pec_a_demander_le, appeler_mutuelle")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -36,21 +37,26 @@ function Dashboard() {
   });
 
   // Règlements déjà encaissés côté client (déduits du reste à charge)
-  const { data: paidClientByDossier = {} } = useQuery({
-    queryKey: ["paiements-clients-dashboard"],
+  const { data: paidByDossier = { client: {}, mutuelle: {}, ss: {} } } = useQuery({
+    queryKey: ["paiements-par-part-dashboard", "ss-v1"],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("dossier_paiements")
         .select("dossier_id, part, montant, methode, note");
       if (error) throw error;
       const paid: Record<string, number> = {};
+      const mutuelle: Record<string, number> = {};
+      const ss: Record<string, number> = {};
       ((data ?? []) as any[]).forEach((p) => {
-        if (p.part === "mutuelle" || !isCashPayment(p)) return;
-        paid[p.dossier_id] = (paid[p.dossier_id] ?? 0) + (Number(p.montant) || 0);
+        if (!isCashPayment(p)) return;
+        const target = p.part === "client" ? paid : p.part === "mutuelle" ? mutuelle : p.part === "securite_sociale" ? ss : null;
+        if (target) target[p.dossier_id] = (target[p.dossier_id] ?? 0) + (Number(p.montant) || 0);
       });
-      return paid;
+      return { client: paid, mutuelle, ss };
     },
   });
+
+  const paidClientByDossier = paidByDossier.client;
 
   useEffect(() => {
     const channel = supabase
@@ -104,23 +110,20 @@ function Dashboard() {
     const avoir = Number(d.avoir_commercial) || 0;
     const sansTp = isSansTp(d);
     const mutuelleExpected = sansTp ? 0 : pec;
-    const mutuelleDue = sansTp || d.paiement_mutuelle_recu ? 0 : mutuelleExpected;
-    let clientExpected = Math.max(0, rac);
-    if (sansTp) {
-      clientExpected = Math.max(0, (Number(d.montant_devis) || 0) - avoir);
-    } else if (clientExpected === 0 && pec === 0 && rac === 0 && (d.facture_client || isLentilles)) {
-      clientExpected = Math.max(0, (Number(d.montant_devis) || 0) - avoir);
-    }
-    const clientDue = d.paiement_client_recu ? 0 : clientExpected;
-    return { mutuelleExpected, mutuelleDue, clientExpected, clientDue };
+    const mutuelleDue = sansTp || d.paiement_mutuelle_recu ? 0 : Math.max(0, mutuelleExpected - (paidByDossier.mutuelle[d.id] ?? 0));
+    const clientExpected = clientExpectedCents(d) / 100;
+    const clientDue = d.paiement_client_recu ? 0 : Math.max(0, clientExpected - (paidClientByDossier[d.id] ?? 0));
+    const ssExpected = Number(d.montant_ss) || 0;
+    const ssDue = Math.max(0, Math.round((ssExpected - (paidByDossier.ss[d.id] ?? 0)) * 100) / 100);
+    return { mutuelleExpected, mutuelleDue, clientExpected, clientDue, ssExpected, ssDue };
   };
   const totalFacture = facturesEnAttente.reduce((s, d) => {
     const due = computeDue(d);
-    return s + due.mutuelleExpected + due.clientExpected;
+    return s + due.mutuelleExpected + due.clientExpected + due.ssExpected;
   }, 0);
   const totalEnAttente = facturesEnAttente.reduce((s, d) => {
     const due = computeDue(d);
-    return s + due.mutuelleDue + due.clientDue;
+    return s + due.mutuelleDue + due.clientDue + due.ssDue;
   }, 0);
 
   const totalDevisAll = dossiers.reduce((s, d) => s + (Number(d.montant_devis) || 0), 0);

@@ -12,12 +12,13 @@ import { PaymentMethodSelect } from "@/components/PaymentMethodSelect";
 import { PaymentMethodBadge } from "@/components/PaymentMethodBadge";
 import type { PaymentMethod } from "@/lib/payment-methods";
 import { isCashPayment } from "@/lib/cash-payments";
+import { cashTotals, PART_LABELS, type CashPart } from "@/lib/dossier-balances";
 import { toast } from "sonner";
 
 export interface Paiement {
   id: string;
   dossier_id: string;
-  part: "client" | "mutuelle";
+  part: CashPart;
   montant: number;
   methode: PaymentMethod;
   date_paiement: string;
@@ -46,15 +47,16 @@ interface Props {
   dossierId: string;
   resteACharge: number;
   montantPec: number;
+  montantSs?: number;
   enabled?: boolean;
 }
 
-export function DossierPaiements({ dossierId, resteACharge, montantPec, enabled = true }: Props) {
+export function DossierPaiements({ dossierId, resteACharge, montantPec, montantSs = 0, enabled = true }: Props) {
   const qc = useQueryClient();
   const { data: paiements = [] } = useDossierPaiements(dossierId, enabled);
 
   const [open, setOpen] = useState(false);
-  const [part, setPart] = useState<"client" | "mutuelle">("client");
+  const [part, setPart] = useState<CashPart>("client");
   const [montant, setMontant] = useState("");
   const [methode, setMethode] = useState<PaymentMethod | null>("carte_credit");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -105,10 +107,11 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, enabled 
     onError: () => toast.error("Erreur lors de la suppression"),
   });
 
-  const sum = (p: "client" | "mutuelle") =>
-    paiements.filter((x) => x.part === p).reduce((acc, x) => acc + Number(x.montant || 0), 0);
-  const clientPaid = sum("client");
-  const mutuellePaid = sum("mutuelle");
+  const sums = cashTotals(paiements);
+  const clientPaid = sums.client / 100;
+  const mutuellePaid = sums.mutuelle / 100;
+  const ssPaid = sums.securite_sociale / 100;
+  const ssRest = Math.max(0, Math.round(montantSs * 100) - sums.securite_sociale) / 100;
   const clientRest = Math.max(0, resteACharge - clientPaid);
   const mutuelleRest = Math.max(0, montantPec - mutuellePaid);
 
@@ -135,6 +138,12 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, enabled 
         </div>
       </div>
 
+      <div className="rounded-md border p-3" aria-label="Paiements Sécurité sociale">
+        <div className="text-xs text-muted-foreground">Part Sécurité sociale</div>
+        <div className="text-lg font-semibold tabular-nums">{ssPaid.toFixed(2)} € <span className="text-sm font-normal text-muted-foreground">/ {montantSs.toFixed(2)} €</span></div>
+        <div className="text-xs text-muted-foreground">{ssRest > 0 ? `En attente : ${ssRest.toFixed(2)} €` : ssPaid > montantSs ? "Écart avec le montant attendu à vérifier" : "Aucun solde SS attendu"}</div>
+      </div>
+
       {paiements.length > 0 && (
         <ul className="divide-y rounded-lg border">
           {paiements.map((p) => (
@@ -143,7 +152,7 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, enabled 
                 <span className="font-semibold">{Number(p.montant).toFixed(2)} €</span>
                 <PaymentMethodBadge method={p.methode} />
                 <span className="text-xs text-muted-foreground">
-                  {new Date(p.date_paiement).toLocaleDateString("fr-FR")} · {p.part === "client" ? "Client" : "Mutuelle"}
+                  {new Date(p.date_paiement).toLocaleDateString("fr-FR")} · {PART_LABELS[p.part] ?? p.part}
                 </span>
                 {p.note && <span className="text-xs italic text-muted-foreground">{p.note}</span>}
               </div>
@@ -165,11 +174,12 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, enabled 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Part</Label>
-              <Select value={part} onValueChange={(v) => setPart(v as "client" | "mutuelle")}>
+              <Select value={part} onValueChange={(v) => setPart(v as CashPart)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="client">Client</SelectItem>
                   <SelectItem value="mutuelle">Mutuelle</SelectItem>
+                  <SelectItem value="securite_sociale">Sécurité sociale</SelectItem>
                 </SelectContent>
               </Select>
             </div>

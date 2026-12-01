@@ -4,6 +4,7 @@
 - Accounting sums signed invoices and credit notes in integer cents, excludes quotes, and derives collected VAT from exported TTC minus HT; payable VAT and profit remain unavailable without purchase/expense data.
 - Keep Cosium settlement summary separate from cash-bank confirmation and invoice balances; AV allocations and summary/detail differences must not be silently treated as new cash receipts.
 - Store dossier credit notes in dossier_avoirs separately from dossier_paiements; use cash-payments guards in every receipt aggregate and preserve status/payment confirmations on credit-only edits, so credit cancellations never become cash evidence.
+- Track social-security receipts as the distinct securite_sociale ledger part in integer cents and filter cash totals by receipt dates; use dossier-balances for live credit-review rows while keeping issued-document VAT separate, so small public-insurance receipts never reduce client or mutual balances.
 
 - Load the dossier distribution view lazily and derive its aggregates from the filtered dossier list; this keeps the default Kanban lightweight and avoids duplicate data requests.
 - Persist distribution drill-down and display mode in search parameters, and select matching rows from the existing filtered results; dossier return links retain the selection without another data request.

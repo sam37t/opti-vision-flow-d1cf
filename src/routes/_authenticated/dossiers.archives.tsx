@@ -11,7 +11,7 @@ import { TERMINAL_STATUSES, type DossierStatus } from "@/lib/dossier-status";
 import { matchesAmountQuery } from "@/lib/dossier-search";
 
 export const Route = createFileRoute("/_authenticated/dossiers/archives")({
-  head: () => ({ meta: [{ title: "Dossiers archivés — Optique Suivi" }] }),
+  head: () => ({ meta: [{"title": "Dossiers archivés — Optique Suivi"}, {"name": "description", "content": "Consultation des dossiers optiques archivés dans OptiVision."}, {"property": "og:title", "content": "Dossiers archivés — Optique Suivi"}, {"property": "og:description", "content": "Consultation des dossiers optiques archivés dans OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: ArchivesPage,
 });
 
