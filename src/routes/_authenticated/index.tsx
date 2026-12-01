@@ -6,6 +6,7 @@ import { matchesAmountQuery, AMOUNT_SEARCH_HINT } from "@/lib/dossier-search";
 
 const HOME_SEARCH_KEY = "optic-house:home-search";
 import { AlertOctagon, AlertTriangle, FolderKanban, TrendingUp, Wallet, Receipt, BadgeEuro, Search, X, Files, FileText, Phone } from "lucide-react";
+import { isSansTp } from "@/lib/concentrateurs";
 import { supabase } from "@/integrations/supabase/client";
 import { DOSSIER_STATUSES, STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -26,7 +27,7 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dossiers")
-        .select("id, client_nom, client_prenom, mutuelle, status, montant_devis, montant_pec, reste_a_charge, avoir_commercial, probleme, last_status_change_at, created_at, facture_cosium, facture_cosium_at, facture_client, transmis_mutuelle, paiement_client_recu, paiement_mutuelle_recu, paiement_recu, type_dossier, pec_a_demander_le, appeler_mutuelle")
+        .select("id, client_nom, client_prenom, mutuelle, concentrateur, status, montant_devis, montant_pec, reste_a_charge, avoir_commercial, probleme, last_status_change_at, created_at, facture_cosium, facture_cosium_at, facture_client, transmis_mutuelle, paiement_client_recu, paiement_mutuelle_recu, paiement_recu, type_dossier, pec_a_demander_le, appeler_mutuelle")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -100,10 +101,13 @@ function Dashboard() {
     const pec = Number(d.montant_pec) || 0;
     const rac = Number(d.reste_a_charge) || 0;
     const avoir = Number(d.avoir_commercial) || 0;
-    const mutuelleExpected = pec;
-    const mutuelleDue = d.paiement_mutuelle_recu ? 0 : mutuelleExpected;
+    const sansTp = isSansTp(d);
+    const mutuelleExpected = sansTp ? 0 : pec;
+    const mutuelleDue = sansTp || d.paiement_mutuelle_recu ? 0 : mutuelleExpected;
     let clientExpected = Math.max(0, rac);
-    if (clientExpected === 0 && pec === 0 && rac === 0 && (d.facture_client || isLentilles)) {
+    if (sansTp) {
+      clientExpected = Math.max(0, (Number(d.montant_devis) || 0) - avoir);
+    } else if (clientExpected === 0 && pec === 0 && rac === 0 && (d.facture_client || isLentilles)) {
       clientExpected = Math.max(0, (Number(d.montant_devis) || 0) - avoir);
     }
     const clientDue = d.paiement_client_recu ? 0 : clientExpected;

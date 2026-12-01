@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { suggestConcentrateur } from "@/lib/concentrateurs";
+import { ConcentrateurField } from "@/components/ConcentrateurField";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -20,6 +22,8 @@ function NewDossierPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [typeDossier, setTypeDossier] = useState<"lunettes" | "lentilles" | "autre">("lunettes");
+  const [concentrateur, setConcentrateur] = useState("");
+  const [mutuelleInput, setMutuelleInput] = useState("");
 
   const { data: mutuelles = [] } = useQuery({
     queryKey: ["mutuelles"],
@@ -65,6 +69,7 @@ function NewDossierPage() {
         client_prenom: String(fd.get("client_prenom")),
         telephone: String(fd.get("telephone") || ""),
         mutuelle,
+        concentrateur: concentrateur || suggestConcentrateur(mutuelle),
         type_verres: typeVerres,
         montant_devis: parseNum(fd.get("montant_devis")) ?? 0,
         montant_pec: parseNum(fd.get("montant_pec")),
@@ -104,11 +109,24 @@ function NewDossierPage() {
           <Fld name="telephone" label="Téléphone" type="tel" />
           <div className="space-y-2">
             <Label htmlFor="mutuelle">Mutuelle</Label>
-            <Input id="mutuelle" name="mutuelle" list="mutuelles-list" placeholder="Tapez ou choisissez" />
+            <Input
+              id="mutuelle"
+              name="mutuelle"
+              list="mutuelles-list"
+              placeholder="Tapez ou choisissez"
+              value={mutuelleInput}
+              onChange={(e) => {
+                const v = e.target.value;
+                const s = suggestConcentrateur(v);
+                if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelleInput))) setConcentrateur(s);
+                setMutuelleInput(v);
+              }}
+            />
             <datalist id="mutuelles-list">
               {mutuelles.map((m) => <option key={m} value={m} />)}
             </datalist>
           </div>
+          <ConcentrateurField value={concentrateur} onChange={setConcentrateur} />
           <div className="space-y-2">
             <Label htmlFor="type_verres">Type de verres</Label>
             <Input id="type_verres" name="type_verres" list="types-verres-list" placeholder="Tapez ou choisissez" />

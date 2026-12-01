@@ -1,8 +1,11 @@
+import { isSansTp } from "./concentrateurs";
+
 export interface RoadmapDossier {
   id: string;
   client_nom: string | null;
   client_prenom: string | null;
   mutuelle: string | null;
+  concentrateur?: string | null;
   status: string;
   last_status_change_at: string;
   montant_pec: number | null;
@@ -43,7 +46,7 @@ export function buildWeeklyRoadmap(dossiers: RoadmapDossier[], now: Date = new D
     else if (d.status === "a_traiter" && d.pec_a_demander_le && d.pec_a_demander_le > today) category = null;
     else if (d.status === "a_traiter" && stale) category = "a_traiter";
     else if (d.status === "accord_recu" && stale) category = "accord";
-    else if (d.status === "facture" && stale) category = "facture";
+    else if (d.status === "facture" && stale && !isSansTp(d)) category = "facture";
     if (category) rows.push({ dossier: d, category, days });
   }
   return rows.sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category) || b.days - a.days);

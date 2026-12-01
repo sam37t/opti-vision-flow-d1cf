@@ -16,6 +16,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SELECTABLE_STATUSES, STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
+import { suggestConcentrateur } from "@/lib/concentrateurs";
+import { ConcentrateurField } from "@/components/ConcentrateurField";
 import { getTpPlatform, isDifferentPlatform } from "@/lib/tp-platforms";
 import { daysSinceTransmisNonRegle } from "@/lib/dossier-alerts";
 import { PaymentMethodSelect } from "@/components/PaymentMethodSelect";
@@ -125,6 +127,7 @@ function DossierDetail() {
   const [clientPrenom, setClientPrenom] = useState("");
   const [telephone, setTelephone] = useState("");
   const [mutuelle, setMutuelle] = useState("");
+  const [concentrateur, setConcentrateur] = useState("");
   const [typeVerres, setTypeVerres] = useState("");
   const [typeDossier, setTypeDossier] = useState<"lunettes" | "lentilles" | "autre">("lunettes");
   const [devis, setDevis] = useState("");
@@ -160,6 +163,7 @@ function DossierDetail() {
       setClientPrenom(dd.client_prenom ?? "");
       setTelephone(dd.telephone ?? "");
       setMutuelle(dd.mutuelle ?? "");
+      setConcentrateur(dd.concentrateur || suggestConcentrateur(dd.mutuelle));
       setTypeVerres(dd.type_verres ?? "");
       setTypeDossier((dd.type_dossier as any) ?? "lunettes");
       setDevis(dd.montant_devis?.toString() ?? "");
@@ -204,6 +208,7 @@ function DossierDetail() {
       client_prenom: clientPrenom.trim(),
       telephone: telephone.trim(),
       mutuelle: mut,
+      concentrateur,
       type_verres: tv,
       type_dossier: typeDossier,
     } as any).eq("id", id);
@@ -366,7 +371,7 @@ function DossierDetail() {
               </span>
             )}
             <span>Créé le {new Date(d.created_at).toLocaleDateString("fr-FR")}</span>
-            <TpLink mutuelle={d.mutuelle} />
+            <TpLink mutuelle={(d as any).concentrateur || d.mutuelle} />
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -482,7 +487,12 @@ function DossierDetail() {
                 <Input
                   id="mutuelle"
                   value={mutuelle}
-                  onChange={(e) => setMutuelle(e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    const s = suggestConcentrateur(v);
+                    if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelle))) setConcentrateur(s);
+                    setMutuelle(v);
+                  }}
                   list="mutuelles-list-detail"
                   placeholder="Tapez ou choisissez"
                 />
@@ -490,6 +500,7 @@ function DossierDetail() {
                   {mutuelles.map((m) => <option key={m} value={m} />)}
                 </datalist>
               </div>
+              <ConcentrateurField value={concentrateur} onChange={setConcentrateur} />
               <div className="space-y-2">
                 <Label htmlFor="type_dossier">Type de dossier</Label>
                 <Select value={typeDossier} onValueChange={(v) => setTypeDossier(v as any)}>
@@ -725,6 +736,13 @@ function DossierDetail() {
 }
 
 function TpLink({ mutuelle }: { mutuelle: string }) {
+  if (mutuelle.trim().toLowerCase() === "papier") {
+    return (
+      <span className="inline-flex items-center rounded-md border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+        Papier — pas de tiers payant
+      </span>
+    );
+  }
   const platform = getTpPlatform(mutuelle);
   if (!platform) return null;
   const showVia = isDifferentPlatform(mutuelle, platform);

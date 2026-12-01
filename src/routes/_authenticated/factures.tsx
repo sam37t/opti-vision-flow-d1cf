@@ -5,6 +5,7 @@ import { Receipt, ArrowRight, AlertTriangle, CheckCircle2, Building2, ChevronDow
 import {
   Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis,
 } from "recharts";
+import { isSansTp } from "@/lib/concentrateurs";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ type Dossier = {
   client_nom: string;
   client_prenom: string;
   mutuelle: string;
+  concentrateur?: string | null;
   montant_pec: number | null;
   montant_devis: number | null;
   transmis_mutuelle: boolean;
@@ -93,8 +95,8 @@ const fmt = (n: number) =>
 
 function computeDue(d: Dossier) {
   const isLentilles = d.type_dossier === "lentilles";
-  // "Papiers" = pas de TP mutuelle : le client règle tout, aucun paiement mutuelle attendu.
-  const isPapiers = (d.mutuelle ?? "").trim().toLowerCase() === "papiers";
+  // Concentrateur "Papier" (ou mutuelle "Papiers") = pas de TP : le client règle tout.
+  const isPapiers = isSansTp(d);
   const pec = Number(d.montant_pec) || 0;
   const rac = Number(d.reste_a_charge) || 0;
   const avoir = Number(d.avoir_commercial) || 0;
@@ -146,6 +148,7 @@ function FacturesPage() {
   const [to, setTo] = useState<string>("");
   const [q, setQ] = useState<string>("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [groupBy, setGroupBy] = useState<"mutuelle" | "concentrateur">("mutuelle");
 
   const { data: dossiers = [], isLoading } = useQuery({
     queryKey: ["factures-en-attente"],
@@ -153,7 +156,7 @@ function FacturesPage() {
       const { data, error } = await supabase
         .from("dossiers")
         .select(
-          "id, status, client_nom, client_prenom, mutuelle, montant_pec, montant_devis, transmis_mutuelle, transmis_mutuelle_at, facture_cosium, facture_cosium_at, facture_client, facture_client_at, reste_a_charge, avoir_commercial, reste_a_charge_payment_method, type_dossier, paiement_client_recu, paiement_client_recu_at, paiement_mutuelle_recu, paiement_mutuelle_recu_at",
+          "id, status, client_nom, client_prenom, mutuelle, concentrateur, montant_pec, montant_devis, transmis_mutuelle, transmis_mutuelle_at, facture_cosium, facture_cosium_at, facture_client, facture_client_at, reste_a_charge, avoir_commercial, reste_a_charge_payment_method, type_dossier, paiement_client_recu, paiement_client_recu_at, paiement_mutuelle_recu, paiement_mutuelle_recu_at",
         )
         .or("facture_cosium.eq.true,transmis_mutuelle.eq.true,transmis_mutuelle_at.not.is.null,facture_client.eq.true,status.eq.regle_partiel")
         .order("transmis_mutuelle_at", { ascending: true, nullsFirst: false });
@@ -239,7 +242,7 @@ function FacturesPage() {
         if (toT != null && t > toT) return false;
       }
       if (ql) {
-        const hay = `${d.mutuelle ?? ""} ${d.client_nom} ${d.client_prenom}`.toLowerCase();
+        const hay = `${d.mutuelle ?? ""} ${d.concentrateur ?? ""} ${d.client_nom} ${d.client_prenom}`.toLowerCase();
         if (!hay.includes(ql) && !matchesAmountQuery(d, q)) return false;
       }
       return true;
@@ -249,7 +252,9 @@ function FacturesPage() {
   const groups = useMemo(() => {
     const map = new Map<string, { mutuelle: string; total: number; rows: Dossier[] }>();
     for (const d of filteredMutuelle) {
-      const key = d.mutuelle?.trim() || "— Sans mutuelle —";
+      const key = groupBy === "concentrateur"
+        ? d.concentrateur?.trim() || "— Concentrateur non renseigné —"
+        : d.mutuelle?.trim() || "— Sans mutuelle —";
       const bucket = map.get(key) ?? { mutuelle: key, total: 0, rows: [] };
       bucket.total += Number(d.montant_pec) || 0;
       bucket.rows.push(d);
@@ -261,7 +266,7 @@ function FacturesPage() {
         rows: g.rows.sort((a, b) => (Number(b.montant_pec) || 0) - (Number(a.montant_pec) || 0)),
       }))
       .sort((a, b) => b.total - a.total);
-  }, [filteredMutuelle]);
+  }, [filteredMutuelle, groupBy]);
 
   const grandTotalMutuelle = groups.reduce((s, g) => s + g.total, 0);
   const grandCountMutuelle = groups.reduce((s, g) => s + g.rows.length, 0);
@@ -696,6 +701,12 @@ function FacturesPage() {
                 Effacer
               </Button>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">Regrouper par :</span>
+            <Button size="sm" variant={groupBy === "mutuelle" ? "default" : "outline"} onClick={() => setGroupBy("mutuelle")}>Mutuelle</Button>
+            <Button size="sm" variant={groupBy === "concentrateur" ? "default" : "outline"} onClick={() => setGroupBy("concentrateur")}>Concentrateur</Button>
           </div>
 
           <div className="flex gap-3">

@@ -22,3 +22,9 @@ test("skips dossiers whose PEC date is still in the future", () => {
   ], now);
   assert.deepEqual(rows.map((r) => [r.dossier.id, r.category]), [["2", "pec"]]);
 });
+
+test("un dossier Papier facturé n'est pas à transmettre à la mutuelle", () => {
+  const old = new Date(Date.now() - 10 * 864e5).toISOString();
+  const rows = buildWeeklyRoadmap([{ id: "1", client_nom: "A", client_prenom: "B", mutuelle: "Henner Amis", concentrateur: "Papier", status: "facture", last_status_change_at: old, montant_pec: 0, reste_a_charge: 0 }]);
+  assert.equal(rows.length, 0);
+});

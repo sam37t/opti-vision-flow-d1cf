@@ -23,6 +23,7 @@ export type Database = {
           new_status: Database["public"]["Enums"]["dossier_status"]
           old_status: Database["public"]["Enums"]["dossier_status"] | null
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by?: string | null
@@ -64,6 +65,7 @@ export type Database = {
           dossier_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           content: string
@@ -108,6 +110,7 @@ export type Database = {
           part: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -148,6 +151,7 @@ export type Database = {
           avoir_commercial: number | null
           client_nom: string
           client_prenom: string
+          concentrateur: string
           cotation_recue_at: string | null
           created_at: string
           created_by: string | null
@@ -182,11 +186,13 @@ export type Database = {
           type_verres: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           appeler_mutuelle?: boolean
           avoir_commercial?: number | null
           client_nom: string
           client_prenom: string
+          concentrateur?: string
           cotation_recue_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -226,6 +232,7 @@ export type Database = {
           avoir_commercial?: number | null
           client_nom?: string
           client_prenom?: string
+          concentrateur?: string
           cotation_recue_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -288,6 +295,7 @@ export type Database = {
           type_reglement: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           a_regler_papiers?: number | null
           client_nom: string
@@ -365,6 +373,7 @@ export type Database = {
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -406,6 +415,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           contact?: string
           created_at?: string
@@ -438,6 +448,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -456,6 +467,7 @@ export type Database = {
           full_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string
@@ -474,6 +486,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -492,6 +505,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
