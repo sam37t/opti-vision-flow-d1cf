@@ -24,6 +24,8 @@ import { PaymentMethodSelect } from "@/components/PaymentMethodSelect";
 import { PaymentMethodBadge } from "@/components/PaymentMethodBadge";
 import { DossierPaiements, useDossierPaiements } from "@/components/DossierPaiements";
 import { DossierAvoirs } from "@/components/DossierAvoirs";
+import { DateField } from "@/components/DateField";
+import { parisDate, settlementDatePatch } from "@/lib/payment-dates";
 import type { PaymentMethod } from "@/lib/payment-methods";
 import { toast } from "sonner";
 
@@ -135,7 +137,7 @@ function DossierDetail() {
   const [pec, setPec] = useState("");
   const [ss, setSs] = useState("");
   const [noteContent, setNoteContent] = useState("");
-  const [paiementDate, setPaiementDate] = useState(new Date().toISOString().slice(0, 10));
+  const [paiementDate, setPaiementDate] = useState(() => parisDate());
   const [avoir, setAvoir] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
 
@@ -271,12 +273,22 @@ function DossierDetail() {
 
 
   const updateDossier = async (patch: any, successMsg = "Dossier mis à jour") => {
-    const { error } = await supabase.from("dossiers").update(patch).eq("id", id);
-    if (error) toast.error(error.message);
-    else toast.success(successMsg);
+    const { data, error } = await supabase.from("dossiers").update(patch).eq("id", id).select("*").single();
+    if (error) throw new Error(error.message);
+    qc.setQueryData(["dossier", id], data);
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["dossier", id] }),
+      qc.invalidateQueries({ queryKey: ["dossiers"] }),
+      qc.invalidateQueries({ queryKey: ["dossiers-dashboard"] }),
+      qc.invalidateQueries({ queryKey: ["accounting-cosium-snapshot"] }),
+      qc.invalidateQueries({ queryKey: ["dossiers-archives"] }),
+      qc.invalidateQueries({ queryKey: ["factures-en-attente"] }),
+      qc.invalidateQueries({ queryKey: ["history", id] }),
+    ]);
+    toast.success(successMsg);
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = parisDate();
 
 
   const addNote = async () => {
@@ -375,7 +387,7 @@ function DossierDetail() {
             <TpLink mutuelle={(d as any).concentrateur || d.mutuelle} />
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={d.status} />
           <Button
             variant="outline"
@@ -651,19 +663,24 @@ function DossierDetail() {
                 }
               />
               <DateField
+                label="Date du paiement client"
+                value={d.paiement_client_recu_at}
+                max={today}
+                onChange={(date) => updateDossier({ paiement_client_recu: !!date, paiement_client_recu_at: date }, "Date du paiement client enregistrée")}
+              />
+              <DateField
+                label="Date du paiement mutuelle"
+                value={d.paiement_mutuelle_recu_at}
+                max={today}
+                onChange={(date) => updateDossier({ paiement_mutuelle_recu: !!date, paiement_mutuelle_recu_at: date }, "Date du paiement mutuelle enregistrée")}
+              />
+              <DateField
                 label="Date de règlement reçu"
-                value={d.paiement_recu_at ? new Date(d.paiement_recu_at).toISOString().slice(0, 10) : null}
+                value={d.paiement_recu_at}
+                max={today}
                 onChange={(v) => {
-                  const iso = v ? new Date(v).toISOString() : null;
-                  updateDossier(
-                    {
-                      paiement_recu_at: iso,
-                      paiement_recu: !!v,
-                      paiement_client_recu: !!v,
-                      paiement_client_recu_at: v ? iso : null,
-                      paiement_mutuelle_recu: !!v,
-                      paiement_mutuelle_recu_at: v ? iso : null,
-                    },
+                  return updateDossier(
+                    settlementDatePatch(v, d),
                     v ? "Règlement confirmé" : "Règlement annulé",
                   );
                 }}
@@ -786,27 +803,3 @@ function Info({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-function DateField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string | null | undefined;
-  onChange: (v: string | null) => void;
-}) {
-  const v = value ? String(value).slice(0, 10) : "";
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      <Input
-        type="date"
-        value={v}
-        className="h-9"
-        onChange={(e) => onChange(e.target.value || null)}
-      />
-    </div>
-  );
-}
-

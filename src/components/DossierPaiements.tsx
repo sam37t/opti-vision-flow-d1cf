@@ -14,6 +14,8 @@ import type { PaymentMethod } from "@/lib/payment-methods";
 import { isCashPayment } from "@/lib/cash-payments";
 import { cashTotals, PART_LABELS, type CashPart } from "@/lib/dossier-balances";
 import { toast } from "sonner";
+import { DateField } from "@/components/DateField";
+import { assertPaymentDate, parisDate } from "@/lib/payment-dates";
 
 export interface Paiement {
   id: string;
@@ -59,13 +61,19 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, montantS
   const [part, setPart] = useState<CashPart>("client");
   const [montant, setMontant] = useState("");
   const [methode, setMethode] = useState<PaymentMethod | null>("carte_credit");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => parisDate());
   const [note, setNote] = useState("");
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["paiements", dossierId] });
     qc.invalidateQueries({ queryKey: ["dossier", dossierId] });
     qc.invalidateQueries({ queryKey: ["dossiers"] });
+    qc.invalidateQueries({ queryKey: ["dossiers-dashboard"] });
+    qc.invalidateQueries({ queryKey: ["paiements-par-part-dashboard"] });
+    qc.invalidateQueries({ queryKey: ["history", dossierId] });
+    qc.invalidateQueries({ queryKey: ["recap-payments"] });
+    qc.invalidateQueries({ queryKey: ["factures-en-attente"] });
+    qc.invalidateQueries({ queryKey: ["accounting-cosium-snapshot"] });
   };
 
   const addMutation = useMutation({
@@ -73,6 +81,7 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, montantS
       const value = Number(montant.replace(",", "."));
       if (!value || value <= 0) throw new Error("Montant invalide");
       if (methode === "avoir_commercial") throw new Error("Un avoir n’est pas un paiement. Renseignez l’avoir commercial du dossier.");
+      assertPaymentDate(date);
       const { data: userData } = await supabase.auth.getUser();
       const { error } = await db.from("dossier_paiements").insert({
         dossier_id: dossierId,
@@ -156,6 +165,15 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, montantS
                 </span>
                 {p.note && <span className="text-xs italic text-muted-foreground">{p.note}</span>}
               </div>
+              <DateField compact label={`Date du paiement ${PART_LABELS[p.part]} de ${Number(p.montant).toFixed(2)} €`}
+                value={p.date_paiement} max={parisDate()} onChange={async value => {
+                  if (!value) throw new Error('La date du paiement est obligatoire.');
+                  assertPaymentDate(value);
+                  const { error } = await db.from('dossier_paiements').update({ date_paiement: value }).eq('id', p.id).select('id').single();
+                  if (error) throw new Error(error.message);
+                  invalidate();
+                  toast.success('Date du paiement enregistrée');
+                }} />
               <Button
                 variant="ghost"
                 size="icon"
@@ -198,7 +216,7 @@ export function DossierPaiements({ dossierId, resteACharge, montantPec, montantS
             </div>
             <div className="space-y-1.5">
               <Label>Date</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input type="date" aria-label="Date du nouveau paiement" value={date} max={parisDate()} onChange={(e) => setDate(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">

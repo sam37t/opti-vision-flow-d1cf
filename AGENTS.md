@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Date editors keep a local draft until explicit save, use calendar-only payment dates in Europe/Paris, and refresh dossier/history/invoice caches after writes; this prevents keystroke writes and stale statuses.
+
 - Concentrator choices use the shared staff-readable `concentrateurs` catalogue with `can_edit` writes; keep historical selections and invalidate its query after additions so dossier forms share new portals.
 
 - Monthly accounting reminders use Europe/Paris calendar dates and per-user session dismissal; keep date eligibility in a tested browser-safe helper to avoid SSR hydration differences.

@@ -137,10 +137,6 @@ function ImportPage() {
 
       const status: "regle" | "facture" = payeX ? "regle" : "facture";
 
-      const paiementDate = s.date_achat
-        ? new Date(s.date_achat).toISOString()
-        : new Date().toISOString();
-
       const insert = {
         client_nom: s.client_nom || "?",
         client_prenom: s.client_prenom || "-",
@@ -153,9 +149,9 @@ function ImportPage() {
         avoir_commercial: arp,
         reste_a_charge_payment_method: s.type_reglement,
         paiement_client_recu: payeX && rac > 0,
-        paiement_client_recu_at: payeX && rac > 0 ? paiementDate : null,
+        paiement_client_recu_at: null,
         paiement_mutuelle_recu: payeX && rbsmt > 0,
-        paiement_mutuelle_recu_at: payeX && rbsmt > 0 ? paiementDate : null,
+        paiement_mutuelle_recu_at: null,
         facture_cosium: true,
         transmis_mutuelle: false,
         status,

@@ -106,6 +106,20 @@
       "when": 1796154036167,
       "tag": "0014_create_concentrateurs_catalogue",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796225962571,
+      "tag": "0015_refresh_settlement_date_from_part_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796226055075,
+      "tag": "0016_preserve_settled_dossiers_on_payment_date_edits",
+      "breakpoints": true
     }
   ]
 }

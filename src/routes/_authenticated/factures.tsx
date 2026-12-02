@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { DateField } from "@/components/DateField";
+import { assertPaymentDate, parisDate } from "@/lib/payment-dates";
 import { PaymentMethodSelect } from "@/components/PaymentMethodSelect";
 import { matchesAmountQuery } from "@/lib/dossier-search";
 import type { PaymentMethod } from "@/lib/payment-methods";
@@ -139,7 +141,7 @@ function computeDue(d: Dossier) {
 
 function FacturesPage() {
   const qc = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = parisDate();
   const [tab, setTab] = useState<"liste" | "mutuelle">("liste");
   const [clientDates, setClientDates] = useState<Record<string, string>>({});
   const [mutuelleDates, setMutuelleDates] = useState<Record<string, string>>({});
@@ -276,57 +278,25 @@ function FacturesPage() {
   const grandTotalMutuelle = groups.reduce((s, g) => s + g.total, 0);
   const grandCountMutuelle = groups.reduce((s, g) => s + g.rows.length, 0);
 
-  const confirmClient = async (id: string, date: string) => {
-    const { error } = await supabase
-      .from("dossiers")
-      .update({ paiement_client_recu: true, paiement_client_recu_at: date } as any)
-      .eq("id", id);
-    if (error) {
-      toast.error("Erreur lors de la confirmation du règlement client");
-      return;
-    }
-    toast.success("Règlement client confirmé");
-    qc.invalidateQueries({ queryKey: ["factures-en-attente"] });
+  const savePaymentDate = async (id: string, date: string, part: "client" | "mutuelle", confirm = false) => {
+    assertPaymentDate(date);
+    const patch = part === "client"
+      ? { paiement_client_recu_at: date, ...(confirm ? { paiement_client_recu: true } : {}) }
+      : { paiement_mutuelle_recu_at: date, ...(confirm ? { paiement_mutuelle_recu: true } : {}) };
+    const { error } = await supabase.from("dossiers").update(patch).eq("id", id).select("id").single();
+    if (error) throw new Error(error.message);
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["factures-en-attente"] }),
+      qc.invalidateQueries({ queryKey: ["dossier", id] }),
+      qc.invalidateQueries({ queryKey: ["dossiers"] }),
+      qc.invalidateQueries({ queryKey: ["dossiers-dashboard"] }),
+      qc.invalidateQueries({ queryKey: ["history", id] }),
+      qc.invalidateQueries({ queryKey: ["accounting-cosium-snapshot"] }),
+    ]);
+    toast.success(confirm ? "Règlement confirmé" : "Date enregistrée");
   };
-
-  const confirmMutuelle = async (id: string, date: string) => {
-    const { error } = await supabase
-      .from("dossiers")
-      .update({ paiement_mutuelle_recu: true, paiement_mutuelle_recu_at: date } as any)
-      .eq("id", id);
-    if (error) {
-      toast.error("Erreur lors de la confirmation du règlement mutuelle");
-      return;
-    }
-    toast.success("Règlement mutuelle confirmé");
-    qc.invalidateQueries({ queryKey: ["factures-en-attente"] });
-  };
-
-  const updateClientDate = async (id: string, date: string) => {
-    const { error } = await supabase
-      .from("dossiers")
-      .update({ paiement_client_recu_at: date } as any)
-      .eq("id", id);
-    if (error) {
-      toast.error("Erreur lors de la mise à jour de la date");
-      return;
-    }
-    toast.success("Date mise à jour");
-    qc.invalidateQueries({ queryKey: ["factures-en-attente"] });
-  };
-
-  const updateMutuelleDate = async (id: string, date: string) => {
-    const { error } = await supabase
-      .from("dossiers")
-      .update({ paiement_mutuelle_recu_at: date } as any)
-      .eq("id", id);
-    if (error) {
-      toast.error("Erreur lors de la mise à jour de la date");
-      return;
-    }
-    toast.success("Date mise à jour");
-    qc.invalidateQueries({ queryKey: ["factures-en-attente"] });
-  };
+  const confirmClient = (id: string, date: string) => savePaymentDate(id, date, "client", true).catch(error => toast.error(error.message));
+  const confirmMutuelle = (id: string, date: string) => savePaymentDate(id, date, "mutuelle", true).catch(error => toast.error(error.message));
 
   const updatePaymentMethod = useMutation({
     mutationFn: async ({ id, method }: { id: string; method: PaymentMethod | null }) => {
@@ -528,20 +498,13 @@ function FacturesPage() {
                             <div className="space-y-1">
                               <div className="text-xs text-emerald-700 font-medium">✓ Reçu</div>
                               <div className="flex items-center gap-1.5">
-                                <Input
-                                  type="date"
-                                  value={mutuelleDates[d.id] ?? (d.paiement_mutuelle_recu_at ?? today)}
-                                  onChange={(e) => setMutuelleDates((p) => ({ ...p, [d.id]: e.target.value }))}
-                                  onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch {} }}
-                                  onBlur={(e) => {
-                                    if (e.target.value && e.target.value !== d.paiement_mutuelle_recu_at) {
-                                      updateMutuelleDate(d.id, e.target.value);
-                                    }
+                                <DateField compact
+                                  label={`Modifier la date du règlement mutuelle de ${d.client_prenom} ${d.client_nom}`}
+                                  value={d.paiement_mutuelle_recu_at} max={today}
+                                  onChange={async date => {
+                                    if (!date) throw new Error("La date du paiement est obligatoire.");
+                                    await savePaymentDate(d.id, date, "mutuelle");
                                   }}
-                                  max={today}
-                                  aria-label={`Modifier la date du règlement mutuelle de ${d.client_prenom} ${d.client_nom}`}
-                                  title="Modifier la date du règlement mutuelle"
-                                  className="h-8 w-[140px] cursor-pointer text-xs"
                                 />
                               </div>
                             </div>
@@ -596,20 +559,13 @@ function FacturesPage() {
                                   placeholder="Mode"
                                   disabled={updatePaymentMethod.isPending}
                                 />
-                                <Input
-                                  type="date"
-                                  value={clientDates[d.id] ?? (d.paiement_client_recu_at ?? today)}
-                                  onChange={(e) => setClientDates((p) => ({ ...p, [d.id]: e.target.value }))}
-                                  onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch {} }}
-                                  onBlur={(e) => {
-                                    if (e.target.value && e.target.value !== d.paiement_client_recu_at) {
-                                      updateClientDate(d.id, e.target.value);
-                                    }
+                                <DateField compact
+                                  label={`Modifier la date d'encaissement client de ${d.client_prenom} ${d.client_nom}`}
+                                  value={d.paiement_client_recu_at} max={today}
+                                  onChange={async date => {
+                                    if (!date) throw new Error("La date du paiement est obligatoire.");
+                                    await savePaymentDate(d.id, date, "client");
                                   }}
-                                  max={today}
-                                  aria-label={`Modifier la date d'encaissement client de ${d.client_prenom} ${d.client_nom}`}
-                                  title="Modifier la date d'encaissement"
-                                  className="h-8 w-[140px] cursor-pointer text-xs"
                                 />
                               </div>
                             </div>
