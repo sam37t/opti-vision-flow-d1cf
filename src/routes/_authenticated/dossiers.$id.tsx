@@ -1,7 +1,18 @@
 import { createFileRoute, useRouter, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import { ArrowLeft, ExternalLink, Phone, History, MessageSquare, Trash2, AlertOctagon, Receipt, CheckCircle2, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ExternalLink,
+  Phone,
+  History,
+  MessageSquare,
+  Trash2,
+  AlertOctagon,
+  Receipt,
+  CheckCircle2,
+  RefreshCw,
+} from "lucide-react";
 import { BackToListLink } from "@/components/BackToListLink";
 import { getListSearch, isHomeListLocation } from "@/lib/last-list-location";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,9 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -30,7 +39,22 @@ import type { PaymentMethod } from "@/lib/payment-methods";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dossiers/$id")({
-  head: () => ({ meta: [{ title: "Dossier, paiements et avoirs — OptiVision" }, { name: "description", content: "Suivi du dossier optique : facturation, encaissements réels et avoirs séparés." }, { property: "og:title", content: "Dossier, paiements et avoirs — OptiVision" }, { property: "og:description", content: "Facturation et suivi des paiements du dossier, sans confondre avoirs et encaissements." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dossier, paiements et avoirs — OptiVision" },
+      {
+        name: "description",
+        content: "Suivi du dossier optique : facturation, encaissements réels et avoirs séparés.",
+      },
+      { property: "og:title", content: "Dossier, paiements et avoirs — OptiVision" },
+      {
+        property: "og:description",
+        content: "Facturation et suivi des paiements du dossier, sans confondre avoirs et encaissements.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: DossierDetail,
 });
 
@@ -92,7 +116,6 @@ function DossierDetail() {
     },
   });
 
-
   const { data: typesVerres = [] } = useQuery({
     queryKey: ["types_verres"],
     queryFn: async () => {
@@ -105,14 +128,23 @@ function DossierDetail() {
   useEffect(() => {
     const channel = supabase
       .channel(`dossier-${id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "dossiers", filter: `id=eq.${id}` },
-        () => qc.invalidateQueries({ queryKey: ["dossier", id] }))
-      .on("postgres_changes", { event: "*", schema: "public", table: "dossier_notes", filter: `dossier_id=eq.${id}` },
-        () => qc.invalidateQueries({ queryKey: ["notes", id] }))
-      .on("postgres_changes", { event: "*", schema: "public", table: "dossier_history", filter: `dossier_id=eq.${id}` },
-        () => qc.invalidateQueries({ queryKey: ["history", id] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "dossiers", filter: `id=eq.${id}` }, () =>
+        qc.invalidateQueries({ queryKey: ["dossier", id] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "dossier_notes", filter: `dossier_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["notes", id] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "dossier_history", filter: `dossier_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["history", id] }),
+      )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [id, qc]);
 
   const { data: mutuelles = [] } = useQuery({
@@ -177,7 +209,7 @@ function DossierDetail() {
     }
   }, [dossier]);
 
-  const parseAmount = (v: string) => v.trim() === "" ? null : Number(v.replace(",", ".")) || 0;
+  const parseAmount = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")) || 0);
   const devisNum = parseAmount(devis) ?? 0;
   const pecNum = parseAmount(pec) ?? 0;
   const ssNum = parseAmount(ss) ?? 0;
@@ -188,7 +220,6 @@ function DossierDetail() {
     .filter((p) => p.part === "client")
     .reduce((s, p) => s + (Number(p.montant) || 0), 0);
   const racRestant = Math.max(0, Math.round((racLive - clientPaidTotal) * 100) / 100);
-
 
   const saveInfos = async () => {
     if (!clientNom.trim() || !clientPrenom.trim()) {
@@ -206,15 +237,18 @@ function DossierDetail() {
       await supabase.from("types_verres").insert({ name: tv });
       qc.invalidateQueries({ queryKey: ["types_verres"] });
     }
-    const { error } = await supabase.from("dossiers").update({
-      client_nom: clientNom.trim(),
-      client_prenom: clientPrenom.trim(),
-      telephone: telephone.trim(),
-      mutuelle: mut,
-      concentrateur,
-      type_verres: tv,
-      type_dossier: typeDossier,
-    } as any).eq("id", id);
+    const { error } = await supabase
+      .from("dossiers")
+      .update({
+        client_nom: clientNom.trim(),
+        client_prenom: clientPrenom.trim(),
+        telephone: telephone.trim(),
+        mutuelle: mut,
+        concentrateur,
+        type_verres: tv,
+        type_dossier: typeDossier,
+      } as any)
+      .eq("id", id);
     setSavingInfo(false);
     if (error) toast.error(error.message);
     else toast.success("Informations mises à jour");
@@ -271,7 +305,6 @@ function DossierDetail() {
     }
   };
 
-
   const updateDossier = async (patch: any, successMsg = "Dossier mis à jour") => {
     const { data, error } = await supabase.from("dossiers").update(patch).eq("id", id).select("*").single();
     if (error) throw new Error(error.message);
@@ -289,7 +322,6 @@ function DossierDetail() {
   };
 
   const today = parisDate();
-
 
   const addNote = async () => {
     if (!noteContent.trim() || !user) return;
@@ -312,7 +344,8 @@ function DossierDetail() {
     if (error) toast.error(error.message);
     else {
       toast.success("Dossier supprimé");
-      if (isHomeListLocation()) router.navigate({ to: "/" }); else router.navigate({ to: "/dossiers", search: getListSearch() });
+      if (isHomeListLocation()) router.navigate({ to: "/" });
+      else router.navigate({ to: "/dossiers", search: getListSearch() });
     }
   };
 
@@ -335,10 +368,13 @@ function DossierDetail() {
       {daysNonRegle != null && (
         <div className="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertOctagon className="h-4 w-4" />
-          <span className="font-medium">{daysNonRegle} jours non réglé — dossier transmis à la mutuelle en attente de règlement</span>
+          <span className="font-medium">
+            {daysNonRegle} jours non réglé — dossier transmis à la mutuelle en attente de règlement
+          </span>
         </div>
       )}
-      {d.pec_a_demander_le && d.status === "a_traiter" && (
+      {d.pec_a_demander_le &&
+        d.status === "a_traiter" &&
         (() => {
           const target = new Date(d.pec_a_demander_le).getTime();
           const todayTs = Date.now();
@@ -348,7 +384,8 @@ function DossierDetail() {
               <div className="flex items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-3 text-sm text-blue-700">
                 <AlertOctagon className="h-4 w-4" />
                 <span className="font-medium">
-                  Demande de PEC à faire à partir du {new Date(d.pec_a_demander_le).toLocaleDateString("fr-FR")} (dans {daysUntil} jour{daysUntil > 1 ? "s" : ""})
+                  Demande de PEC à faire à partir du {new Date(d.pec_a_demander_le).toLocaleDateString("fr-FR")} (dans{" "}
+                  {daysUntil} jour{daysUntil > 1 ? "s" : ""})
                 </span>
               </div>
             );
@@ -357,17 +394,19 @@ function DossierDetail() {
             <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-700">
               <AlertOctagon className="h-4 w-4" />
               <span className="font-medium">
-                Demande de PEC à faire depuis le {new Date(d.pec_a_demander_le).toLocaleDateString("fr-FR")} {daysUntil < -1 ? `(${Math.abs(daysUntil)} jours de retard)` : ""}
+                Demande de PEC à faire depuis le {new Date(d.pec_a_demander_le).toLocaleDateString("fr-FR")}{" "}
+                {daysUntil < -1 ? `(${Math.abs(daysUntil)} jours de retard)` : ""}
               </span>
             </div>
           );
-        })()
-      )}
+        })()}
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-            <span>{d.client_nom.toUpperCase()} {d.client_prenom}</span>
+            <span>
+              {d.client_nom.toUpperCase()} {d.client_prenom}
+            </span>
             {d.type_dossier === "lentilles" && (
               <span
                 className="inline-flex items-center rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-red-600"
@@ -389,7 +428,7 @@ function DossierDetail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={d.status} />
-          <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Button asChild size="sm" className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700 shadow-sm">
             <Link to="/dossiers/new" search={{ renew: d.id }}>
               <RefreshCw className="h-4 w-4" /> Renouveler
             </Link>
@@ -454,7 +493,6 @@ function DossierDetail() {
         </div>
       </Card>
 
-
       {notes.length > 0 && (
         <Card title="Notes internes" icon={<MessageSquare className="h-4 w-4" />}>
           <ul className="divide-y">
@@ -462,9 +500,7 @@ function DossierDetail() {
               <li key={n.id} className="group flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div>
                   <div className="text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      {n.profiles?.full_name ?? "Utilisateur"}
-                    </span>
+                    <span className="font-medium text-foreground">{n.profiles?.full_name ?? "Utilisateur"}</span>
                     {" · "}
                     {new Date(n.created_at).toLocaleString("fr-FR")}
                   </div>
@@ -472,7 +508,8 @@ function DossierDetail() {
                 </div>
                 {n.author_id === user?.id && (
                   <Button
-                    variant="ghost" size="icon"
+                    variant="ghost"
+                    size="icon"
                     className="opacity-0 group-hover:opacity-100"
                     onClick={() => deleteNote(n.id)}
                   >
@@ -485,17 +522,20 @@ function DossierDetail() {
         </Card>
       )}
 
-
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title="Informations client">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="client_nom">Nom <span className="text-destructive">*</span></Label>
+                <Label htmlFor="client_nom">
+                  Nom <span className="text-destructive">*</span>
+                </Label>
                 <Input id="client_nom" value={clientNom} onChange={(e) => setClientNom(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="client_prenom">Prénom <span className="text-destructive">*</span></Label>
+                <Label htmlFor="client_prenom">
+                  Prénom <span className="text-destructive">*</span>
+                </Label>
                 <Input id="client_prenom" value={clientPrenom} onChange={(e) => setClientPrenom(e.target.value)} />
               </div>
               <div className="space-y-2">
@@ -510,21 +550,26 @@ function DossierDetail() {
                   onChange={(e) => {
                     const v = e.target.value;
                     const s = suggestConcentrateur(v, typeDossier);
-                    if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelle, typeDossier))) setConcentrateur(s);
+                    if (s && (!concentrateur || concentrateur === suggestConcentrateur(mutuelle, typeDossier)))
+                      setConcentrateur(s);
                     setMutuelle(v);
                   }}
                   list="mutuelles-list-detail"
                   placeholder="Tapez ou choisissez"
                 />
                 <datalist id="mutuelles-list-detail">
-                  {mutuelles.map((m) => <option key={m} value={m} />)}
+                  {mutuelles.map((m) => (
+                    <option key={m} value={m} />
+                  ))}
                 </datalist>
               </div>
               <ConcentrateurField value={concentrateur} onChange={setConcentrateur} />
               <div className="space-y-2">
                 <Label htmlFor="type_dossier">Type de dossier</Label>
                 <Select value={typeDossier} onValueChange={(v) => setTypeDossier(v as any)}>
-                  <SelectTrigger id="type_dossier"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="type_dossier">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="lunettes">Lunettes</SelectItem>
                     <SelectItem value="lentilles">Lentilles</SelectItem>
@@ -542,7 +587,9 @@ function DossierDetail() {
                   placeholder="Tapez ou choisissez"
                 />
                 <datalist id="types-verres-list-detail">
-                  {typesVerres.map((t) => <option key={t} value={t} />)}
+                  {typesVerres.map((t) => (
+                    <option key={t} value={t} />
+                  ))}
                 </datalist>
               </div>
             </div>
@@ -551,15 +598,18 @@ function DossierDetail() {
             </Button>
           </Card>
 
-
           <Card title="Statut">
             <div className="space-y-2">
               <Label>Changer le statut</Label>
               <Select value={d.status} onValueChange={(v) => changeStatus(v as DossierStatus)}>
-                <SelectTrigger className="max-w-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="max-w-xs">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {SELECTABLE_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>
+                    <SelectItem key={s} value={s}>
+                      {STATUS_LABELS[s]}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -574,19 +624,45 @@ function DossierDetail() {
               </div>
               <div className="space-y-2">
                 <Label>Remboursement Sécurité Sociale (€)</Label>
-                <Input type="number" step="0.01" value={ss} onChange={(e) => setSs(e.target.value)} placeholder="Optionnel" />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={ss}
+                  onChange={(e) => setSs(e.target.value)}
+                  placeholder="Optionnel"
+                />
               </div>
               <div className="space-y-2">
                 <Label>Montant accordé / PEC mutuelle (€)</Label>
-                <Input type="number" step="0.01" value={pec} onChange={(e) => setPec(e.target.value)} placeholder="Optionnel" />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={pec}
+                  onChange={(e) => setPec(e.target.value)}
+                  placeholder="Optionnel"
+                />
               </div>
               <div className="space-y-2">
                 <Label>Avoir commercial (€)</Label>
-                <Input type="number" step="0.01" value={avoir} onChange={(e) => setAvoir(e.target.value)} placeholder="Optionnel" />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={avoir}
+                  onChange={(e) => setAvoir(e.target.value)}
+                  placeholder="Optionnel"
+                />
               </div>
               <div className="space-y-2">
-                <Label>Reste à charge (€) <span className="text-xs text-muted-foreground">(auto)</span></Label>
-                <Input type="number" step="0.01" value={racLive.toFixed(2)} readOnly className="bg-muted/40 font-semibold" />
+                <Label>
+                  Reste à charge (€) <span className="text-xs text-muted-foreground">(auto)</span>
+                </Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={racLive.toFixed(2)}
+                  readOnly
+                  className="bg-muted/40 font-semibold"
+                />
               </div>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -597,10 +673,11 @@ function DossierDetail() {
             </Button>
           </Card>
 
-
           <Card title="Suivi du dossier" icon={<Receipt className="h-4 w-4" />}>
             <p className="mb-3 text-xs text-muted-foreground">
-              Le statut du dossier évolue automatiquement à mesure que vous saisissez les dates ci-dessous. Vous pouvez forcer un statut manuellement dans la carte « Statut » : il sera respecté tant qu'aucun champ plus avancé n'est rempli.
+              Le statut du dossier évolue automatiquement à mesure que vous saisissez les dates ci-dessous. Vous pouvez
+              forcer un statut manuellement dans la carte « Statut » : il sera respecté tant qu'aucun champ plus avancé
+              n'est rempli.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <DateField
@@ -631,7 +708,14 @@ function DossierDetail() {
                     {
                       facture_cosium_at: v,
                       facture_cosium: !!v,
-                      ...(v ? {} : { transmis_mutuelle: false, transmis_mutuelle_at: null, paiement_recu: false, paiement_recu_at: null }),
+                      ...(v
+                        ? {}
+                        : {
+                            transmis_mutuelle: false,
+                            transmis_mutuelle_at: null,
+                            paiement_recu: false,
+                            paiement_recu_at: null,
+                          }),
                     },
                     "Date de facturation mise à jour",
                   )
@@ -645,7 +729,9 @@ function DossierDetail() {
                     {
                       transmis_mutuelle_at: v ? new Date(v).toISOString() : null,
                       transmis_mutuelle: !!v,
-                      ...(v && !d.facture_cosium ? { facture_cosium: true, facture_cosium_at: d.facture_cosium_at ?? today } : {}),
+                      ...(v && !d.facture_cosium
+                        ? { facture_cosium: true, facture_cosium_at: d.facture_cosium_at ?? today }
+                        : {}),
                       ...(v ? {} : { paiement_recu: false, paiement_recu_at: null }),
                     },
                     "Date de transmission mise à jour",
@@ -660,7 +746,9 @@ function DossierDetail() {
                     {
                       facture_client_at: v,
                       facture_client: !!v,
-                      ...(v && !d.facture_cosium ? { facture_cosium: true, facture_cosium_at: d.facture_cosium_at ?? today } : {}),
+                      ...(v && !d.facture_cosium
+                        ? { facture_cosium: true, facture_cosium_at: d.facture_cosium_at ?? today }
+                        : {}),
                       ...(v ? {} : { paiement_recu: false, paiement_recu_at: null }),
                     },
                     v ? "Facture remise au client" : "Facturation client annulée",
@@ -671,23 +759,30 @@ function DossierDetail() {
                 label="Date du paiement client"
                 value={d.paiement_client_recu_at}
                 max={today}
-                onChange={(date) => updateDossier({ paiement_client_recu: !!date, paiement_client_recu_at: date }, "Date du paiement client enregistrée")}
+                onChange={(date) =>
+                  updateDossier(
+                    { paiement_client_recu: !!date, paiement_client_recu_at: date },
+                    "Date du paiement client enregistrée",
+                  )
+                }
               />
               <DateField
                 label="Date du paiement mutuelle"
                 value={d.paiement_mutuelle_recu_at}
                 max={today}
-                onChange={(date) => updateDossier({ paiement_mutuelle_recu: !!date, paiement_mutuelle_recu_at: date }, "Date du paiement mutuelle enregistrée")}
+                onChange={(date) =>
+                  updateDossier(
+                    { paiement_mutuelle_recu: !!date, paiement_mutuelle_recu_at: date },
+                    "Date du paiement mutuelle enregistrée",
+                  )
+                }
               />
               <DateField
                 label="Date de règlement reçu"
                 value={d.paiement_recu_at}
                 max={today}
                 onChange={(v) => {
-                  return updateDossier(
-                    settlementDatePatch(v, d),
-                    v ? "Règlement confirmé" : "Règlement annulé",
-                  );
+                  return updateDossier(settlementDatePatch(v, d), v ? "Règlement confirmé" : "Règlement annulé");
                 }}
               />
             </div>
@@ -706,12 +801,13 @@ function DossierDetail() {
             {d.paiement_recu && (
               <div className="mt-3 flex items-center gap-2 rounded-md border border-green-300 bg-green-50 px-3 py-2 text-xs text-green-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Règlement reçu le {d.paiement_recu_at ? new Date(d.paiement_recu_at).toLocaleDateString("fr-FR") : "—"}</span>
+                <span>
+                  Règlement reçu le{" "}
+                  {d.paiement_recu_at ? new Date(d.paiement_recu_at).toLocaleDateString("fr-FR") : "—"}
+                </span>
               </div>
             )}
           </Card>
-
-
         </div>
 
         <div className="space-y-5">
@@ -729,14 +825,11 @@ function DossierDetail() {
                     <StatusBadge status={h.new_status} />
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {h.profiles?.full_name ?? "Système"} ·{" "}
-                    {new Date(h.changed_at).toLocaleString("fr-FR")}
+                    {h.profiles?.full_name ?? "Système"} · {new Date(h.changed_at).toLocaleString("fr-FR")}
                   </div>
                 </li>
               ))}
-              {history.length === 0 && (
-                <li className="text-sm text-muted-foreground">Aucun historique.</li>
-              )}
+              {history.length === 0 && <li className="text-sm text-muted-foreground">Aucun historique.</li>}
             </ol>
           </Card>
 
@@ -754,7 +847,6 @@ function DossierDetail() {
             </div>
           </Card>
         </div>
-
       </div>
     </div>
   );
