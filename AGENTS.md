@@ -2,7 +2,7 @@
 
 - Date editors keep a local draft until explicit save, use calendar-only payment dates in Europe/Paris, and refresh dossier/history/invoice caches after writes; this prevents keystroke writes and stale statuses.
 
-- Concentrator choices use the shared staff-readable `concentrateurs` catalogue with `can_edit` writes; keep historical selections and invalidate its query after additions so dossier forms share new portals.
+- Concentrator fields allow free-text entry and suggest the shared staff-readable `concentrateurs` catalogue plus built-ins; keep manual and historical selections, with catalogue writes restricted to `can_edit` and query invalidation after additions, so direct insurer portals are not forced to another platform.
 
 - Monthly accounting reminders use Europe/Paris calendar dates and per-user session dismissal; keep date eligibility in a tested browser-safe helper to avoid SSR hydration differences.
 

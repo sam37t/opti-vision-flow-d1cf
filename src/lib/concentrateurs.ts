@@ -8,6 +8,7 @@ export const CONCENTRATEURS = [
   "APGIS",
   "SP Santé",
   "Viamedis",
+  "Génération",
   "Almerys",
   "Oxantis",
   "Isanté",

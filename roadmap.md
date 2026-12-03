@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Permettre la saisie manuelle du concentrateur dans les dossiers, dont Génération ; règles de tiers payant testées.
+- [ ] Vérifier la sauvegarde du concentrateur dans un dossier connecté : connexion de vérification indisponible (service temporairement inaccessible).
+
 - [x] Corriger la saisie et la persistance des dates de paiement dans les dossiers, ainsi que la mise à jour des statuts ; vérifier le parcours connecté.
 
 - [x] Permettre l’ajout de concentrateurs dans Paramètres, proposer Actil et vérifier leur sélection dans les dossiers.

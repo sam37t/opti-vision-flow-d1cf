@@ -10,6 +10,11 @@ test("Actil conserve le tiers payant mutuelle", () => {
   assert.equal(isSansTp({ mutuelle: "Mutuelle", concentrateur: "Actil" }), false);
 });
 
+test("Génération peut être choisi directement comme concentrateur avec tiers payant", () => {
+  assert.equal(isSansTp({ mutuelle: "Génération", concentrateur: "Génération" }), false);
+  assert.deepEqual(concentrateurOptions(["Viamedis"], "Génération"), ["Génération", "Viamedis"]);
+});
+
 test("Dynalis passe par APGIS", () => assert.equal(suggestConcentrateur("Dynalis"), "APGIS"));
 test("Henner Amis = Papier (pas de TP)", () => {
   assert.equal(suggestConcentrateur("HENNER ET AMIS"), "Papier");
