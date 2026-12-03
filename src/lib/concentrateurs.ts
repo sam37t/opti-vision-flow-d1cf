@@ -10,7 +10,6 @@ export const CONCENTRATEURS = [
   "Viamedis",
   "Génération",
   "Almerys",
-  "Oxantis",
   "Isanté",
   "Mercer",
   "Filhet-Allard",
@@ -45,7 +44,8 @@ const RULES: Array<[RegExp, string]> = [
   [/^aon\b|^sp( sante)?$|spsante|sp sante/, "SP Santé"],
   [/viamedis|^generation/, "Viamedis"],
   [/almerys/, "Almerys"],
-  [/harmonie|oxantis|^mnt$/, "Oxantis"],
+  // Oxantis a été remplacé par Viamedis.
+  [/harmonie|oxantis|^mnt$/, "Viamedis"],
   [/mercer/, "Mercer"],
   [/filhet/, "Filhet-Allard"],
   [/ociane/, "Ociane"],

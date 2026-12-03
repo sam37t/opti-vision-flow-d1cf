@@ -31,3 +31,9 @@ test("Dynalis en lentilles = Papier (pas de TP)", () => {
   assert.equal(isSansTp({ mutuelle: "Dynalis", concentrateur: "APGIS", type_dossier: "lentilles" }), true);
   assert.equal(isSansTp({ mutuelle: "Dynalis", concentrateur: "APGIS", type_dossier: "lunettes" }), false);
 });
+
+test("Oxantis remplacé par Viamedis", () => {
+  assert.equal(suggestConcentrateur("Harmonie"), "Viamedis");
+  assert.equal(suggestConcentrateur("Oxantis"), "Viamedis");
+  assert.equal(suggestConcentrateur("MNT"), "Viamedis");
+});
