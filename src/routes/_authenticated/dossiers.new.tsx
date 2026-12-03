@@ -11,10 +11,14 @@ import { suggestConcentrateur } from "@/lib/concentrateurs";
 import { ConcentrateurField } from "@/components/ConcentrateurField";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useEffect } from "react";
+import { renewalNote } from "@/lib/renewal";
 
 
 export const Route = createFileRoute("/_authenticated/dossiers/new")({
   head: () => ({ meta: [{"title": "Nouveau dossier — Optique Suivi"}, {"name": "description", "content": "Création d’un dossier lunettes ou lentilles dans OptiVision."}, {"property": "og:title", "content": "Nouveau dossier — Optique Suivi"}, {"property": "og:description", "content": "Création d’un dossier lunettes ou lentilles dans OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
+  validateSearch: (search: Record<string, unknown>): { renew?: string } =>
+    typeof search["renew"] === "string" ? { renew: search["renew"] } : {},
   component: NewDossierPage,
 });
 
@@ -24,6 +28,34 @@ function NewDossierPage() {
   const [typeDossier, setTypeDossier] = useState<"lunettes" | "lentilles" | "autre">("lunettes");
   const [concentrateur, setConcentrateur] = useState("");
   const [mutuelleInput, setMutuelleInput] = useState("");
+  const { renew } = Route.useSearch();
+  const [formKey, setFormKey] = useState(0);
+  const [prefill, setPrefill] = useState<{ nom: string; prenom: string; tel: string; verres: string; note: string } | null>(null);
+
+  const { data: source } = useQuery({
+    queryKey: ["dossier", renew, "renewal"],
+    enabled: !!renew,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dossiers").select("*").eq("id", renew!).single();
+      if (error) throw error;
+      return data as any;
+    },
+  });
+
+  useEffect(() => {
+    if (!source) return;
+    setTypeDossier((source.type_dossier ?? "lunettes") as any);
+    setMutuelleInput(source.mutuelle ?? "");
+    setConcentrateur(source.concentrateur ?? "");
+    setPrefill({
+      nom: source.client_nom ?? "",
+      prenom: source.client_prenom ?? "",
+      tel: source.telephone ?? "",
+      verres: source.type_verres ?? "",
+      note: renewalNote(source),
+    });
+    setFormKey((k) => k + 1);
+  }, [source]);
 
   const { data: mutuelles = [] } = useQuery({
     queryKey: ["mutuelles"],
@@ -99,14 +131,14 @@ function NewDossierPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <BackToListLink />
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Nouveau dossier</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{renew ? "Renouvellement du dossier" : "Nouveau dossier"}</h1>
         <p className="text-sm text-muted-foreground">Saisir les informations du dossier client</p>
       </div>
-      <form onSubmit={submit} className="space-y-5 rounded-xl border bg-card p-6">
+      <form key={formKey} onSubmit={submit} className="space-y-5 rounded-xl border bg-card p-6">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Fld name="client_nom" label="Nom" required />
-          <Fld name="client_prenom" label="Prénom" required />
-          <Fld name="telephone" label="Téléphone" type="tel" />
+          <Fld name="client_nom" label="Nom" required defaultValue={prefill?.nom} />
+          <Fld name="client_prenom" label="Prénom" required defaultValue={prefill?.prenom} />
+          <Fld name="telephone" label="Téléphone" type="tel" defaultValue={prefill?.tel} />
           <div className="space-y-2">
             <Label htmlFor="mutuelle">Mutuelle</Label>
             <Input
@@ -129,7 +161,7 @@ function NewDossierPage() {
           <ConcentrateurField value={concentrateur} onChange={setConcentrateur} />
           <div className="space-y-2">
             <Label htmlFor="type_verres">Type de verres</Label>
-            <Input id="type_verres" name="type_verres" list="types-verres-list" placeholder="Tapez ou choisissez" />
+            <Input id="type_verres" name="type_verres" defaultValue={prefill?.verres} list="types-verres-list" placeholder="Tapez ou choisissez" />
             <datalist id="types-verres-list">
               {typesVerres.map((t) => <option key={t} value={t} />)}
             </datalist>
@@ -156,7 +188,8 @@ function NewDossierPage() {
             <Textarea
               id="note_initiale"
               name="note_initiale"
-              rows={3}
+              rows={renew ? 5 : 3}
+              defaultValue={prefill?.note}
               maxLength={2000}
               placeholder="Ajouter une note visible par les autres utilisateurs dans la messagerie interne (optionnel)"
             />
@@ -173,12 +206,12 @@ function NewDossierPage() {
 }
 
 function Fld({
-  name, label, type = "text", step, required,
-}: { name: string; label: string; type?: string; step?: string; required?: boolean }) {
+  name, label, type = "text", step, required, defaultValue,
+}: { name: string; label: string; type?: string; step?: string; required?: boolean; defaultValue?: string }) {
   return (
     <div className="space-y-2">
       <Label htmlFor={name}>{label}{required && <span className="text-destructive"> *</span>}</Label>
-      <Input id={name} name={name} type={type} step={step} required={required} />
+      <Input id={name} name={name} type={type} step={step} required={required} defaultValue={defaultValue} />
     </div>
   );
 }

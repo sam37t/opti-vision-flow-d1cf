@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import { ArrowLeft, ExternalLink, Phone, History, MessageSquare, Trash2, AlertOctagon, Receipt, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Phone, History, MessageSquare, Trash2, AlertOctagon, Receipt, CheckCircle2, RefreshCw } from "lucide-react";
 import { BackToListLink } from "@/components/BackToListLink";
 import { getListSearch, isHomeListLocation } from "@/lib/last-list-location";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -389,6 +389,11 @@ function DossierDetail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={d.status} />
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link to="/dossiers/new" search={{ renew: d.id }}>
+              <RefreshCw className="h-4 w-4" /> Renouveler
+            </Link>
+          </Button>
           <Button
             variant="outline"
             size="sm"
