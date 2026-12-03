@@ -25,7 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SELECTABLE_STATUSES, STATUS_LABELS, type DossierStatus } from "@/lib/dossier-status";
-import { suggestConcentrateur } from "@/lib/concentrateurs";
+import { suggestConcentrateur, isSansTp } from "@/lib/concentrateurs";
 import { ConcentrateurField } from "@/components/ConcentrateurField";
 import { getTpPlatform, isDifferentPlatform } from "@/lib/tp-platforms";
 import { daysSinceTransmisNonRegle } from "@/lib/dossier-alerts";
@@ -322,6 +322,62 @@ function DossierDetail() {
   };
 
   const today = parisDate();
+  // Synchronisation automatique des dates en bas dès que les règlements sont saisis en haut
+  useEffect(() => {
+    if (!d || !authReady) return;
+
+    const clientPayments = paiementsDossier.filter((p: any) => p.part === "client");
+    const mutuellePayments = paiementsDossier.filter((p: any) => p.part === "mutuelle");
+
+    const lastClientDate =
+      clientPayments.length > 0
+        ? [...clientPayments].sort((a: any, b: any) => b.date_paiement.localeCompare(a.date_paiement))[0].date_paiement
+        : null;
+    const lastMutuelleDate =
+      mutuellePayments.length > 0
+        ? [...mutuellePayments].sort((a: any, b: any) => b.date_paiement.localeCompare(a.date_paiement))[0]
+            .date_paiement
+        : null;
+
+    const patch: any = {};
+
+    // 1. Si le reste à charge client est soldé en haut -> remplit automatiquement la date du bas
+    if (
+      clientPayments.length > 0 &&
+      racRestant <= 0 &&
+      (!d.paiement_client_recu || d.paiement_client_recu_at !== lastClientDate)
+    ) {
+      patch.paiement_client_recu = true;
+      patch.paiement_client_recu_at = lastClientDate;
+    }
+
+    // 2. Si la part mutuelle est soldée en haut -> remplit automatiquement la date du bas
+    const mutuellePaidTotal = mutuellePayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
+    const pecDue = Number(d.montant_pec ?? 0);
+    if (
+      mutuellePayments.length > 0 &&
+      mutuellePaidTotal >= pecDue &&
+      (!d.paiement_mutuelle_recu || d.paiement_mutuelle_recu_at !== lastMutuelleDate)
+    ) {
+      patch.paiement_mutuelle_recu = true;
+      patch.paiement_mutuelle_recu_at = lastMutuelleDate;
+    }
+
+    // 3. Si client et mutuelle sont soldés -> passe automatiquement en Réglé
+    const isClientDone = (patch.paiement_client_recu ?? d.paiement_client_recu) || racLive <= 0;
+    const isMutuelleDone = (patch.paiement_mutuelle_recu ?? d.paiement_mutuelle_recu) || pecDue <= 0 || isSansTp(d);
+    if (isClientDone && isMutuelleDone && d.status !== "regle") {
+      const finalDate =
+        lastMutuelleDate || lastClientDate || d.paiement_mutuelle_recu_at || d.paiement_client_recu_at || today;
+      patch.status = "regle";
+      patch.paiement_recu = true;
+      patch.paiement_recu_at = finalDate;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      updateDossier(patch, "");
+    }
+  }, [paiementsDossier, racRestant, d?.id, d?.status, d?.paiement_client_recu, d?.paiement_mutuelle_recu]);
 
   const addNote = async () => {
     if (!noteContent.trim() || !user) return;
