@@ -759,23 +759,37 @@ function DossierDetail() {
                 label="Date du paiement client"
                 value={d.paiement_client_recu_at}
                 max={today}
-                onChange={(date) =>
-                  updateDossier(
-                    { paiement_client_recu: !!date, paiement_client_recu_at: date },
+                onChange={(date) => {
+                  const isMutuelleSettled = d.paiement_mutuelle_recu || Number(d.montant_pec ?? 0) <= 0;
+                  return updateDossier(
+                    {
+                      paiement_client_recu: !!date,
+                      paiement_client_recu_at: date,
+                      ...(date && isMutuelleSettled
+                        ? { status: "regle", paiement_recu: true, paiement_recu_at: date }
+                        : {}),
+                    },
                     "Date du paiement client enregistrée",
-                  )
-                }
+                  );
+                }}
               />
               <DateField
                 label="Date du paiement mutuelle"
                 value={d.paiement_mutuelle_recu_at}
                 max={today}
-                onChange={(date) =>
-                  updateDossier(
-                    { paiement_mutuelle_recu: !!date, paiement_mutuelle_recu_at: date },
+                onChange={(date) => {
+                  const isClientSettled = d.paiement_client_recu || Number(d.reste_a_charge ?? 0) <= 0;
+                  return updateDossier(
+                    {
+                      paiement_mutuelle_recu: !!date,
+                      paiement_mutuelle_recu_at: date,
+                      ...(date && isClientSettled
+                        ? { status: "regle", paiement_recu: true, paiement_recu_at: date }
+                        : {}),
+                    },
                     "Date du paiement mutuelle enregistrée",
-                  )
-                }
+                  );
+                }}
               />
               <DateField
                 label="Date de règlement reçu"

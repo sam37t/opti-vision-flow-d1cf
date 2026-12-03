@@ -1,9 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useEffect, useState, useMemo } from "react";
-import { Receipt, ArrowRight, AlertTriangle, CheckCircle2, Building2, ChevronDown, ChevronRight, Search } from "lucide-react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis,
+  Receipt,
+  ArrowRight,
+  AlertTriangle,
+  CheckCircle2,
+  Building2,
+  ChevronDown,
+  ChevronRight,
+  Search,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
 import { isSansTp } from "@/lib/concentrateurs";
 import { isCashPayment } from "@/lib/cash-payments";
@@ -19,7 +35,22 @@ import { matchesAmountQuery } from "@/lib/dossier-search";
 import type { PaymentMethod } from "@/lib/payment-methods";
 
 export const Route = createFileRoute("/_authenticated/factures")({
-  head: () => ({ meta: [{"title": "Factures en attente — Optique Suivi"}, {"name": "description", "content": "Suivi des factures et soldes clients, mutuelles et Sécurité sociale dans OptiVision."}, {"property": "og:title", "content": "Factures en attente — Optique Suivi"}, {"property": "og:description", "content": "Suivi des factures et soldes clients, mutuelles et Sécurité sociale dans OptiVision."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
+  head: () => ({
+    meta: [
+      { title: "Factures en attente — Optique Suivi" },
+      {
+        name: "description",
+        content: "Suivi des factures et soldes clients, mutuelles et Sécurité sociale dans OptiVision.",
+      },
+      { property: "og:title", content: "Factures en attente — Optique Suivi" },
+      {
+        property: "og:description",
+        content: "Suivi des factures et soldes clients, mutuelles et Sécurité sociale dans OptiVision.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: FacturesPage,
 });
 
@@ -96,8 +127,7 @@ function LensBadge() {
   );
 }
 
-const fmt = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const fmt = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
 function computeDue(d: Dossier) {
   const isLentilles = d.type_dossier === "lentilles";
@@ -112,18 +142,14 @@ function computeDue(d: Dossier) {
 
   const mutuelleExpected = isPapiers ? 0 : pec;
   const mutuellePaid = isPapiers ? true : !!d.paiement_mutuelle_recu;
-  const mutuelleDue = mutuellePaid
-    ? 0
-    : Math.max(0, Math.round((mutuelleExpected - paidMutuelle) * 100) / 100);
+  const mutuelleDue = mutuellePaid ? 0 : Math.max(0, Math.round((mutuelleExpected - paidMutuelle) * 100) / 100);
 
   const clientExpected = clientExpectedCents(d) / 100;
   const ssExpected = Number(d.montant_ss) || 0;
   const ssPaid = Number(d.paid_ss) || 0;
   const ssDue = Math.max(0, Math.round((ssExpected - ssPaid) * 100) / 100);
   const clientPaid = !!d.paiement_client_recu;
-  const clientDue = clientPaid
-    ? 0
-    : Math.max(0, Math.round((clientExpected - paidClient) * 100) / 100);
+  const clientDue = clientPaid ? 0 : Math.max(0, Math.round((clientExpected - paidClient) * 100) / 100);
 
   return {
     mutuelleExpected,
@@ -134,7 +160,9 @@ function computeDue(d: Dossier) {
     clientDue,
     clientPaid,
     paidClient,
-    ssExpected, ssPaid, ssDue,
+    ssExpected,
+    ssPaid,
+    ssDue,
     total: mutuelleDue + clientDue + ssDue,
   };
 }
@@ -162,7 +190,9 @@ function FacturesPage() {
         .select(
           "id, status, client_nom, client_prenom, mutuelle, concentrateur, montant_pec, montant_devis, montant_ss, transmis_mutuelle, transmis_mutuelle_at, facture_cosium, facture_cosium_at, facture_client, facture_client_at, reste_a_charge, avoir_commercial, reste_a_charge_payment_method, type_dossier, paiement_client_recu, paiement_client_recu_at, paiement_mutuelle_recu, paiement_mutuelle_recu_at",
         )
-        .or("facture_cosium.eq.true,transmis_mutuelle.eq.true,transmis_mutuelle_at.not.is.null,facture_client.eq.true,status.eq.regle_partiel")
+        .or(
+          "facture_cosium.eq.true,transmis_mutuelle.eq.true,transmis_mutuelle_at.not.is.null,facture_client.eq.true,status.eq.regle_partiel",
+        )
         .order("transmis_mutuelle_at", { ascending: true, nullsFirst: false });
 
       if (error) throw error;
@@ -259,9 +289,10 @@ function FacturesPage() {
   const groups = useMemo(() => {
     const map = new Map<string, { mutuelle: string; total: number; rows: Dossier[] }>();
     for (const d of filteredMutuelle) {
-      const key = groupBy === "concentrateur"
-        ? d.concentrateur?.trim() || "— Concentrateur non renseigné —"
-        : d.mutuelle?.trim() || "— Sans mutuelle —";
+      const key =
+        groupBy === "concentrateur"
+          ? d.concentrateur?.trim() || "— Concentrateur non renseigné —"
+          : d.mutuelle?.trim() || "— Sans mutuelle —";
       const bucket = map.get(key) ?? { mutuelle: key, total: 0, rows: [] };
       bucket.total += Number(d.montant_pec) || 0;
       bucket.rows.push(d);
@@ -280,9 +311,25 @@ function FacturesPage() {
 
   const savePaymentDate = async (id: string, date: string, part: "client" | "mutuelle", confirm = false) => {
     assertPaymentDate(date);
-    const patch = part === "client"
-      ? { paiement_client_recu_at: date, ...(confirm ? { paiement_client_recu: true } : {}) }
-      : { paiement_mutuelle_recu_at: date, ...(confirm ? { paiement_mutuelle_recu: true } : {}) };
+    const dossier = factures.find((f) => f.id === id);
+    const isClientSettled = dossier ? dossier.paiement_client_recu || Number(dossier.reste_a_charge ?? 0) <= 0 : false;
+    const isMutuelleSettled = dossier
+      ? dossier.paiement_mutuelle_recu || Number(dossier.montant_pec ?? 0) <= 0 || isSansTp(dossier)
+      : false;
+
+    const patch: any =
+      part === "client"
+        ? {
+            paiement_client_recu_at: date,
+            ...(confirm ? { paiement_client_recu: true } : {}),
+            ...(confirm && isMutuelleSettled ? { status: "regle", paiement_recu: true, paiement_recu_at: date } : {}),
+          }
+        : {
+            paiement_mutuelle_recu_at: date,
+            ...(confirm ? { paiement_mutuelle_recu: true } : {}),
+            ...(confirm && isClientSettled ? { status: "regle", paiement_recu: true, paiement_recu_at: date } : {}),
+          };
+
     const { error } = await supabase.from("dossiers").update(patch).eq("id", id).select("id").single();
     if (error) throw new Error(error.message);
     await Promise.all([
@@ -295,8 +342,10 @@ function FacturesPage() {
     ]);
     toast.success(confirm ? "Règlement confirmé" : "Date enregistrée");
   };
-  const confirmClient = (id: string, date: string) => savePaymentDate(id, date, "client", true).catch(error => toast.error(error.message));
-  const confirmMutuelle = (id: string, date: string) => savePaymentDate(id, date, "mutuelle", true).catch(error => toast.error(error.message));
+  const confirmClient = (id: string, date: string) =>
+    savePaymentDate(id, date, "client", true).catch((error) => toast.error(error.message));
+  const confirmMutuelle = (id: string, date: string) =>
+    savePaymentDate(id, date, "mutuelle", true).catch((error) => toast.error(error.message));
 
   const updatePaymentMethod = useMutation({
     mutationFn: async ({ id, method }: { id: string; method: PaymentMethod | null }) => {
@@ -335,7 +384,8 @@ function FacturesPage() {
             Factures en attente
           </h1>
           <p className="text-sm text-muted-foreground">
-            Suivi indépendant des règlements <span className="font-medium text-sky-800">mutuelle</span> et <span className="font-medium text-emerald-800">client</span>.
+            Suivi indépendant des règlements <span className="font-medium text-sky-800">mutuelle</span> et{" "}
+            <span className="font-medium text-emerald-800">client</span>.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -416,17 +466,24 @@ function FacturesPage() {
               </thead>
               <tbody className="divide-y">
                 {isLoading && (
-                  <tr><td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">Chargement...</td></tr>
+                  <tr>
+                    <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
+                      Chargement...
+                    </td>
+                  </tr>
                 )}
                 {!isLoading && dossiers.length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
-                    Aucune facture en attente de règlement.
-                  </td></tr>
+                  <tr>
+                    <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
+                      Aucune facture en attente de règlement.
+                    </td>
+                  </tr>
                 )}
                 {sortedDossiers.map((d) => {
                   const isLentilles = d.type_dossier === "lentilles";
                   const due = computeDue(d);
-                  const isClientDirect = (d.facture_client && !d.transmis_mutuelle) || (isLentilles && !d.transmis_mutuelle);
+                  const isClientDirect =
+                    (d.facture_client && !d.transmis_mutuelle) || (isLentilles && !d.transmis_mutuelle);
                   const days = d.transmis_mutuelle
                     ? daysSince(d.transmis_mutuelle_at)
                     : isClientDirect
@@ -444,18 +501,29 @@ function FacturesPage() {
                     <tr key={d.id} className="hover:bg-muted/30 align-top">
                       <td className="px-2 py-2 font-medium">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span>{d.client_nom?.toUpperCase()} {d.client_prenom}</span>
+                          <span>
+                            {d.client_nom?.toUpperCase()} {d.client_prenom}
+                          </span>
                           {isLentilles && <LensBadge />}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {due.ssExpected > 0 && <span className="text-xs text-muted-foreground">SS : {due.ssPaid.toFixed(2)} € / {due.ssExpected.toFixed(2)} €{due.ssDue > 0 ? ` · reste ${due.ssDue.toFixed(2)} €` : " · soldée"}</span>}
+                          {due.ssExpected > 0 && (
+                            <span className="text-xs text-muted-foreground">
+                              SS : {due.ssPaid.toFixed(2)} € / {due.ssExpected.toFixed(2)} €
+                              {due.ssDue > 0 ? ` · reste ${due.ssDue.toFixed(2)} €` : " · soldée"}
+                            </span>
+                          )}
                           {due.mutuelleExpected > 0 && (
-                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${due.mutuellePaid ? "bg-sky-100 text-sky-500 line-through" : "bg-sky-100 text-sky-800"}`}>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${due.mutuellePaid ? "bg-sky-100 text-sky-500 line-through" : "bg-sky-100 text-sky-800"}`}
+                            >
                               Mutuelle {due.mutuelleExpected.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}€
                             </span>
                           )}
                           {due.clientExpected > 0 && (
-                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${due.clientPaid ? "bg-emerald-100 text-emerald-500 line-through" : "bg-emerald-100 text-emerald-800"}`}>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${due.clientPaid ? "bg-emerald-100 text-emerald-500 line-through" : "bg-emerald-100 text-emerald-800"}`}
+                            >
                               Client {due.clientExpected.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}€
                             </span>
                           )}
@@ -470,12 +538,16 @@ function FacturesPage() {
                       <td className="px-2 py-2 hidden xl:table-cell text-muted-foreground">
                         {d.mutuelle || (isClientDirect ? <span className="italic">Client direct</span> : "—")}
                         {d.transmis_mutuelle_at && (
-                          <div className="text-[11px]">Transmis {new Date(d.transmis_mutuelle_at).toLocaleDateString("fr-FR")}</div>
+                          <div className="text-[11px]">
+                            Transmis {new Date(d.transmis_mutuelle_at).toLocaleDateString("fr-FR")}
+                          </div>
                         )}
                       </td>
                       <td className="px-2 py-2">
                         {alert ? (
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${alert.className}`}>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${alert.className}`}
+                          >
                             {alert.icon && <AlertTriangle className="h-3 w-3" />}
                             {alert.label}
                           </span>
@@ -486,9 +558,16 @@ function FacturesPage() {
                         )}
                       </td>
                       <td className="px-2 py-2 text-right hidden lg:table-cell text-xs">
-                        <div>Devis : <span className="font-medium">{Number(d.montant_devis || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span></div>
+                        <div>
+                          Devis :{" "}
+                          <span className="font-medium">
+                            {Number(d.montant_devis || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
+                          </span>
+                        </div>
                         {avoir > 0 && (
-                          <div className="text-amber-700">Avoir : -{avoir.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</div>
+                          <div className="text-amber-700">
+                            Avoir : -{avoir.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
+                          </div>
                         )}
                       </td>
 
@@ -498,10 +577,12 @@ function FacturesPage() {
                             <div className="space-y-1">
                               <div className="text-xs text-emerald-700 font-medium">✓ Reçu</div>
                               <div className="flex items-center gap-1.5">
-                                <DateField compact
+                                <DateField
+                                  compact
                                   label={`Modifier la date du règlement mutuelle de ${d.client_prenom} ${d.client_nom}`}
-                                  value={d.paiement_mutuelle_recu_at} max={today}
-                                  onChange={async date => {
+                                  value={d.paiement_mutuelle_recu_at}
+                                  max={today}
+                                  onChange={async (date) => {
                                     if (!date) throw new Error("La date du paiement est obligatoire.");
                                     await savePaymentDate(d.id, date, "mutuelle");
                                   }}
@@ -518,7 +599,11 @@ function FacturesPage() {
                                   type="date"
                                   value={mutuelleDates[d.id] ?? today}
                                   onChange={(e) => setMutuelleDates((p) => ({ ...p, [d.id]: e.target.value }))}
-                                  onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch {} }}
+                                  onClick={(e) => {
+                                    try {
+                                      e.currentTarget.showPicker?.();
+                                    } catch {}
+                                  }}
                                   max={today}
                                   aria-label={`Choisir la date du règlement mutuelle de ${d.client_prenom} ${d.client_nom}`}
                                   title="Choisir la date réelle d'encaissement"
@@ -534,9 +619,7 @@ function FacturesPage() {
                                   Reçu
                                 </Button>
                               </div>
-                              {!d.transmis_mutuelle && (
-                                <div className="text-[10px] text-red-600">⚠ Non transmis</div>
-                              )}
+                              {!d.transmis_mutuelle && <div className="text-[10px] text-red-600">⚠ Non transmis</div>}
                             </div>
                           )
                         ) : (
@@ -559,10 +642,12 @@ function FacturesPage() {
                                   placeholder="Mode"
                                   disabled={updatePaymentMethod.isPending}
                                 />
-                                <DateField compact
+                                <DateField
+                                  compact
                                   label={`Modifier la date d'encaissement client de ${d.client_prenom} ${d.client_nom}`}
-                                  value={d.paiement_client_recu_at} max={today}
-                                  onChange={async date => {
+                                  value={d.paiement_client_recu_at}
+                                  max={today}
+                                  onChange={async (date) => {
                                     if (!date) throw new Error("La date du paiement est obligatoire.");
                                     await savePaymentDate(d.id, date, "client");
                                   }}
@@ -588,7 +673,11 @@ function FacturesPage() {
                                   type="date"
                                   value={clientDates[d.id] ?? today}
                                   onChange={(e) => setClientDates((p) => ({ ...p, [d.id]: e.target.value }))}
-                                  onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch {} }}
+                                  onClick={(e) => {
+                                    try {
+                                      e.currentTarget.showPicker?.();
+                                    } catch {}
+                                  }}
                                   max={today}
                                   aria-label={`Choisir la date d'encaissement client de ${d.client_prenom} ${d.client_nom}`}
                                   title="Choisir la date d'encaissement"
@@ -656,10 +745,24 @@ function FacturesPage() {
               <Input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
             </div>
             <div className="flex flex-wrap items-end gap-1.5">
-              <Button variant="outline" size="sm" onClick={() => setPreset(30)}>30 j</Button>
-              <Button variant="outline" size="sm" onClick={() => setPreset(60)}>60 j</Button>
-              <Button variant="outline" size="sm" onClick={() => setPreset(90)}>90 j</Button>
-              <Button variant="ghost" size="sm" onClick={() => { setFrom(""); setTo(""); setQ(""); }}>
+              <Button variant="outline" size="sm" onClick={() => setPreset(30)}>
+                30 j
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setPreset(60)}>
+                60 j
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setPreset(90)}>
+                90 j
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setFrom("");
+                  setTo("");
+                  setQ("");
+                }}
+              >
                 Effacer
               </Button>
             </div>
@@ -667,8 +770,20 @@ function FacturesPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">Regrouper par :</span>
-            <Button size="sm" variant={groupBy === "mutuelle" ? "default" : "outline"} onClick={() => setGroupBy("mutuelle")}>Mutuelle</Button>
-            <Button size="sm" variant={groupBy === "concentrateur" ? "default" : "outline"} onClick={() => setGroupBy("concentrateur")}>Concentrateur</Button>
+            <Button
+              size="sm"
+              variant={groupBy === "mutuelle" ? "default" : "outline"}
+              onClick={() => setGroupBy("mutuelle")}
+            >
+              Mutuelle
+            </Button>
+            <Button
+              size="sm"
+              variant={groupBy === "concentrateur" ? "default" : "outline"}
+              onClick={() => setGroupBy("concentrateur")}
+            >
+              Concentrateur
+            </Button>
           </div>
 
           <div className="flex gap-3">
@@ -709,7 +824,12 @@ function FacturesPage() {
                     <RechartsTooltip
                       formatter={(v: number) => [fmt(v), "En attente"]}
                       cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
-                      contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
+                      contentStyle={{
+                        background: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: 8,
+                        fontSize: 12,
+                      }}
                     />
                     <Bar dataKey="total" radius={[6, 6, 0, 0]}>
                       {groups.slice(0, 12).map((_, i) => (
