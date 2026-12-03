@@ -311,7 +311,7 @@ function FacturesPage() {
 
   const savePaymentDate = async (id: string, date: string, part: "client" | "mutuelle", confirm = false) => {
     assertPaymentDate(date);
-    const dossier = factures.find((f) => f.id === id);
+    const dossier = dossiers.find((f) => f.id === id);
     const isClientSettled = dossier ? dossier.paiement_client_recu || Number(dossier.reste_a_charge ?? 0) <= 0 : false;
     const isMutuelleSettled = dossier
       ? dossier.paiement_mutuelle_recu || Number(dossier.montant_pec ?? 0) <= 0 || isSansTp(dossier)
