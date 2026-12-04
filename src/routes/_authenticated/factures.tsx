@@ -269,7 +269,8 @@ function FacturesPage() {
     const ql = listSearch.trim().toLowerCase();
     if (!ql) return sortedDossiers;
     return sortedDossiers.filter((d) => {
-      const hay = `${d.client_nom} ${d.client_prenom} ${d.client_prenom} ${d.client_nom} ${d.mutuelle ?? ""} ${d.concentrateur ?? ""}`.toLowerCase();
+      const hay =
+        `${d.client_nom} ${d.client_prenom} ${d.client_prenom} ${d.client_nom} ${d.mutuelle ?? ""} ${d.concentrateur ?? ""}`.toLowerCase();
       return hay.includes(ql) || matchesAmountQuery(d, listSearch);
     });
   }, [sortedDossiers, listSearch]);
@@ -349,22 +350,29 @@ function FacturesPage() {
   const savePaymentDate = async (id: string, date: string, part: "client" | "mutuelle", confirm = false) => {
     assertPaymentDate(date);
     const dossier = dossiers.find((f) => f.id === id);
-    const isClientSettled = dossier ? dossier.paiement_client_recu || Number(dossier.reste_a_charge ?? 0) <= 0 : false;
-    const isMutuelleSettled = dossier
-      ? dossier.paiement_mutuelle_recu || Number(dossier.montant_pec ?? 0) <= 0 || isSansTp(dossier)
-      : false;
+    if (!dossier) return;
+
+    const due = computeDue(dossier);
+    const isClientSettled = part === "client" ? confirm : dossier.paiement_client_recu || due.clientDue <= 0;
+    const isMutuelleSettled =
+      part === "mutuelle" ? confirm : dossier.paiement_mutuelle_recu || due.mutuelleDue <= 0 || isSansTp(dossier);
+    const isSsSettled = due.ssDue <= 0;
+
+    const allSettled = isClientSettled && isMutuelleSettled && isSsSettled;
 
     const patch: any =
       part === "client"
         ? {
             paiement_client_recu_at: date,
             ...(confirm ? { paiement_client_recu: true } : {}),
-            ...(confirm && isMutuelleSettled ? { status: "regle", paiement_recu: true, paiement_recu_at: date } : {}),
+            status: allSettled ? "regle" : "regle_partiel",
+            ...(allSettled ? { paiement_recu: true, paiement_recu_at: date } : {}),
           }
         : {
             paiement_mutuelle_recu_at: date,
             ...(confirm ? { paiement_mutuelle_recu: true } : {}),
-            ...(confirm && isClientSettled ? { status: "regle", paiement_recu: true, paiement_recu_at: date } : {}),
+            status: allSettled ? "regle" : "regle_partiel",
+            ...(allSettled ? { paiement_recu: true, paiement_recu_at: date } : {}),
           };
 
     const { error } = await supabase.from("dossiers").update(patch).eq("id", id).select("id").single();
@@ -379,6 +387,7 @@ function FacturesPage() {
     ]);
     toast.success(confirm ? "Règlement confirmé" : "Date enregistrée");
   };
+
   const confirmClient = (id: string, date: string) =>
     savePaymentDate(id, date, "client", true).catch((error) => toast.error(error.message));
   const confirmMutuelle = (id: string, date: string) =>
