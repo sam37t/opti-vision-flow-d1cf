@@ -173,6 +173,8 @@ function FacturesPage() {
   const [tab, setTab] = useState<"liste" | "mutuelle">("liste");
   const [clientDates, setClientDates] = useState<Record<string, string>>({});
   const [mutuelleDates, setMutuelleDates] = useState<Record<string, string>>({});
+  const [ssDates, setSsDates] = useState<Record<string, string>>({});
+  const [listSearch, setListSearch] = useState<string>("");
   const [paymentMethods, setPaymentMethods] = useState<Record<string, PaymentMethod | null>>({});
 
   // Filtres vue par mutuelle
@@ -262,6 +264,41 @@ function FacturesPage() {
       return 0;
     });
   }, [dossiers]);
+
+  const visibleDossiers = useMemo(() => {
+    const ql = listSearch.trim().toLowerCase();
+    if (!ql) return sortedDossiers;
+    return sortedDossiers.filter((d) => {
+      const hay = `${d.client_nom} ${d.client_prenom} ${d.client_prenom} ${d.client_nom} ${d.mutuelle ?? ""} ${d.concentrateur ?? ""}`.toLowerCase();
+      return hay.includes(ql) || matchesAmountQuery(d, listSearch);
+    });
+  }, [sortedDossiers, listSearch]);
+
+  const confirmSs = async (d: Dossier, date: string, amount: number) => {
+    try {
+      assertPaymentDate(date);
+      if (!(amount > 0)) throw new Error("Aucun montant Sécu restant à encaisser.");
+      const { error } = await (supabase as any).from("dossier_paiements").insert({
+        dossier_id: d.id,
+        part: "securite_sociale",
+        montant: amount,
+        methode: "virement",
+        date_paiement: date,
+        note: "Règlement Sécurité sociale",
+      });
+      if (error) throw new Error(error.message);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["factures-en-attente"] }),
+        qc.invalidateQueries({ queryKey: ["paiements", d.id] }),
+        qc.invalidateQueries({ queryKey: ["dossier", d.id] }),
+        qc.invalidateQueries({ queryKey: ["dossiers"] }),
+        qc.invalidateQueries({ queryKey: ["accounting-cosium-snapshot"] }),
+      ]);
+      toast.success("Règlement Sécu enregistré");
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
 
   // Données pour la répartition par mutuelle
   const filteredMutuelle = useMemo(() => {
@@ -451,6 +488,16 @@ function FacturesPage() {
 
       {tab === "liste" && (
         <>
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={listSearch}
+              onChange={(e) => setListSearch(e.target.value)}
+              placeholder="Rechercher un client, une mutuelle, un montant…"
+              aria-label="Rechercher dans les factures"
+              className="pl-8"
+            />
+          </div>
           <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full min-w-[1100px] text-sm">
               <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
@@ -479,7 +526,14 @@ function FacturesPage() {
                     </td>
                   </tr>
                 )}
-                {sortedDossiers.map((d) => {
+                {!isLoading && dossiers.length > 0 && visibleDossiers.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
+                      Aucune facture ne correspond à « {listSearch} ».
+                    </td>
+                  </tr>
+                )}
+                {visibleDossiers.map((d) => {
                   const isLentilles = d.type_dossier === "lentilles";
                   const due = computeDue(d);
                   const isClientDirect =
@@ -512,6 +566,27 @@ function FacturesPage() {
                               SS : {due.ssPaid.toFixed(2)} € / {due.ssExpected.toFixed(2)} €
                               {due.ssDue > 0 ? ` · reste ${due.ssDue.toFixed(2)} €` : " · soldée"}
                             </span>
+                          )}
+                          {due.ssDue > 0 && (
+                            <div className="flex w-full items-center gap-1.5">
+                              <Input
+                                type="date"
+                                value={ssDates[d.id] ?? today}
+                                onChange={(e) => setSsDates((p) => ({ ...p, [d.id]: e.target.value }))}
+                                max={today}
+                                aria-label={`Date du règlement Sécu de ${d.client_prenom} ${d.client_nom}`}
+                                className="h-7 w-[130px] text-xs"
+                              />
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 gap-1 px-2 text-xs"
+                                onClick={() => confirmSs(d, ssDates[d.id] || today, due.ssDue)}
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Reçu Sécu
+                              </Button>
+                            </div>
                           )}
                           {due.mutuelleExpected > 0 && (
                             <span
