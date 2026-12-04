@@ -256,18 +256,19 @@ function DossierDetail() {
 
   // Synchronisation automatique des dates du bas avec les règlements saisis en haut.
   // Placé avant le retour de chargement : les hooks doivent toujours s'exécuter dans le même ordre.
-  useEffect(() => {
   // Synchronisation automatique stricte des dates et du statut
   useEffect(() => {
     if (!dossier || !authReady) return;
     const dd = dossier as any;
     const latest = (list: any[]) =>
-      list.length ? [...list].sort((a, b) => String(b.date_paiement).localeCompare(String(a.date_paiement)))[0].date_paiement : null;
-    
+      list.length
+        ? [...list].sort((a, b) => String(b.date_paiement).localeCompare(String(a.date_paiement)))[0].date_paiement
+        : null;
+
     const clientPayments = paiementsDossier.filter((p: any) => p.part === "client" || !p.part);
     const mutuellePayments = paiementsDossier.filter((p: any) => p.part === "mutuelle");
     const ssPayments = paiementsDossier.filter((p: any) => p.part === "securite_sociale");
-    
+
     const lastClientDate = latest(clientPayments);
     const lastMutuelleDate = latest(mutuellePayments);
     const lastSsDate = latest(ssPayments);
@@ -279,7 +280,11 @@ function DossierDetail() {
 
     // 1. Part Client : date reportée si RAC soldé par paiements
     const clientPaidSum = clientPayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
-    if (clientPayments.length > 0 && racRestant <= 0 && (!dd.paiement_client_recu || dd.paiement_client_recu_at !== lastClientDate)) {
+    if (
+      clientPayments.length > 0 &&
+      racRestant <= 0 &&
+      (!dd.paiement_client_recu || dd.paiement_client_recu_at !== lastClientDate)
+    ) {
       patch.paiement_client_recu = true;
       patch.paiement_client_recu_at = lastClientDate;
     }
@@ -292,7 +297,10 @@ function DossierDetail() {
       }
     } else if (mutuellePayments.length > 0) {
       const mutuellePaidSum = mutuellePayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
-      if (mutuellePaidSum >= (pecDue - 0.01) && (!dd.paiement_mutuelle_recu || dd.paiement_mutuelle_recu_at !== lastMutuelleDate)) {
+      if (
+        mutuellePaidSum >= pecDue - 0.01 &&
+        (!dd.paiement_mutuelle_recu || dd.paiement_mutuelle_recu_at !== lastMutuelleDate)
+      ) {
         patch.paiement_mutuelle_recu = true;
         patch.paiement_mutuelle_recu_at = lastMutuelleDate;
       }
@@ -302,15 +310,23 @@ function DossierDetail() {
     const clientDone = (patch.paiement_client_recu ?? dd.paiement_client_recu) || racLive <= 0;
     const mutuelleDone = noTp || pecDue <= 0 || (patch.paiement_mutuelle_recu ?? dd.paiement_mutuelle_recu);
     const ssPaidSum = ssPayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
-    const ssDone = ssDue <= 0.50 || ssPaidSum >= (ssDue - 0.01);
+    const ssDone = ssDue <= 0.5 || ssPaidSum >= ssDue - 0.01;
 
-    const atLeastOnePaid = clientPaidSum > 0 || mutuellePayments.length > 0 || ssPaidSum > 0 || dd.paiement_client_recu || dd.paiement_mutuelle_recu;
+    const atLeastOnePaid =
+      clientPaidSum > 0 ||
+      mutuellePayments.length > 0 ||
+      ssPaidSum > 0 ||
+      dd.paiement_client_recu ||
+      dd.paiement_mutuelle_recu;
 
     if (clientDone && mutuelleDone && ssDone) {
       if (dd.status !== "regle") patch.status = "regle";
-      const finalDate = lastMutuelleDate && !noTp
-        ? (lastClientDate && lastClientDate > lastMutuelleDate ? lastClientDate : lastMutuelleDate)
-        : (lastClientDate || lastSsDate || dd.paiement_client_recu_at);
+      const finalDate =
+        lastMutuelleDate && !noTp
+          ? lastClientDate && lastClientDate > lastMutuelleDate
+            ? lastClientDate
+            : lastMutuelleDate
+          : lastClientDate || lastSsDate || dd.paiement_client_recu_at;
       if (!dd.paiement_recu || dd.paiement_recu_at !== finalDate) {
         patch.paiement_recu = true;
         if (finalDate) patch.paiement_recu_at = finalDate;
@@ -333,7 +349,6 @@ function DossierDetail() {
         qc.invalidateQueries({ queryKey: ["history", id] });
       });
   }, [dossier, paiementsDossier, racRestant, racLive, authReady, id, qc]);
-
 
   if (isLoading || !dossier) return <p className="text-sm text-muted-foreground">Chargement...</p>;
   const d = dossier as any;
