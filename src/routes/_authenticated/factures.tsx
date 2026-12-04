@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronRight,
   Search,
+  User,
 } from "lucide-react";
 import {
   Bar,
@@ -169,8 +170,8 @@ function computeDue(d: Dossier) {
 
 function FacturesPage() {
   const qc = useQueryClient();
-  const today = parisDate();
-  const [tab, setTab] = useState<"liste" | "mutuelle">("liste");
+  const [tab, setTab] = useState<"liste" | "mutuelle" | "clients">("liste");
+  ("liste");
   const [clientDates, setClientDates] = useState<Record<string, string>>({});
   const [mutuelleDates, setMutuelleDates] = useState<Record<string, string>>({});
   const [ssDates, setSsDates] = useState<Record<string, string>>({});
@@ -494,6 +495,18 @@ function FacturesPage() {
           </span>
         </button>
       </div>
+      <button
+        onClick={() => setTab("clients")}
+        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+          tab === "clients"
+            ? "border-primary text-foreground"
+            : "border-transparent text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        <span className="flex items-center gap-1.5">
+          <User className="h-4 w-4" /> Sans mutuelle & Clients (Mois par mois)
+        </span>
+      </button>
 
       {tab === "liste" && (
         <>
@@ -1029,6 +1042,7 @@ function FacturesPage() {
           </div>
         </div>
       )}
+      {tab === "clients" && <FacturesClientsTab />}
     </div>
   );
 }
