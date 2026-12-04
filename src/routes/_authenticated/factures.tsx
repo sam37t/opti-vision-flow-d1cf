@@ -494,20 +494,20 @@ function FacturesPage() {
             <Building2 className="h-4 w-4" /> Par mutuelle
           </span>
         </button>
-      </div>
-      <button
-        onClick={() => setTab("clients")}
-        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-          tab === "clients"
-            ? "border-primary text-foreground"
-            : "border-transparent text-muted-foreground hover:text-foreground"
-        }`}
-      >
-        <span className="flex items-center gap-1.5">
-          <User className="h-4 w-4" /> Sans mutuelle & Clients (Mois par mois)
-        </span>
-      </button>
 
+        <button
+          onClick={() => setTab("clients")}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            tab === "clients"
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <span className="flex items-center gap-1.5">
+            <User className="h-4 w-4" /> Sans mutuelle & Clients (Mois par mois)
+          </span>
+        </button>
+      </div>
       {tab === "liste" && (
         <>
           <div className="relative max-w-md">
@@ -1043,6 +1043,266 @@ function FacturesPage() {
         </div>
       )}
       {tab === "clients" && <FacturesClientsTab />}
+    </div>
+  );
+}
+function FacturesClientsTab() {
+  const [q, setQ] = useState("");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  const { data: dossiers = [], isLoading } = useQuery({
+    queryKey: ["factures-sans-mutuelle-mois"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("dossiers")
+        .select(
+          "id, status, client_nom, client_prenom, mutuelle, concentrateur, montant_pec, montant_devis, montant_ss, transmis_mutuelle, transmis_mutuelle_at, facture_cosium, facture_cosium_at, facture_client, facture_client_at, reste_a_charge, avoir_commercial, type_dossier, paiement_client_recu, paiement_client_recu_at, created_at",
+        )
+        .or("facture_cosium.eq.true,facture_client.eq.true")
+        .order("facture_cosium_at", { ascending: false, nullsFirst: false });
+
+      if (error) throw error;
+
+      const { data: paiements } = await (supabase as any)
+        .from("dossier_paiements")
+        .select("dossier_id, part, montant, methode, note");
+
+      const paid: Record<string, number> = {};
+      ((paiements ?? []) as any[]).forEach((p) => {
+        if (!isCashPayment(p)) return;
+        if (p.part === "client") {
+          paid[p.dossier_id] = (paid[p.dossier_id] || 0) + (Number(p.montant) || 0);
+        }
+      });
+
+      return ((data ?? []) as any[])
+        .filter((d) => isSansTp(d) || !d.mutuelle || d.mutuelle.trim() === "")
+        .map((d) => {
+          const due = computeDue({ ...d, paid_client: paid[d.id] || 0, paid_mutuelle: 0, paid_ss: 0 });
+          const factureTtc = Math.max(
+            0,
+            (Number(d.montant_devis) || Number(d.montant_pec) || 0) - (Number(d.avoir_commercial) || 0),
+          );
+          const clientDue = due.clientDue;
+          const encaisse =
+            (paid[d.id] || 0) + (d.paiement_client_recu && !paid[d.id] ? Number(d.reste_a_charge) || factureTtc : 0);
+          return {
+            ...d,
+            factureTtc,
+            clientDue,
+            encaisseClient: Math.min(factureTtc, encaisse),
+            dateRef: d.facture_cosium_at || d.facture_client_at || (d.created_at ? d.created_at.slice(0, 10) : ""),
+          };
+        });
+    },
+  });
+
+  const months = useMemo(() => {
+    const map: Record<
+      string,
+      { key: string; label: string; rows: any[]; totalCa: number; totalEncaisse: number; totalEnAttente: number }
+    > = {};
+
+    dossiers.forEach((d) => {
+      const ym = d.dateRef ? d.dateRef.slice(0, 7) : "Non daté";
+      if (!map[ym]) {
+        let label = "Sans date";
+        if (d.dateRef) {
+          const dt = new Date(d.dateRef + "T00:00:00");
+          label = dt.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+          label = label.charAt(0).toUpperCase() + label.slice(1);
+        }
+        map[ym] = { key: ym, label, rows: [], totalCa: 0, totalEncaisse: 0, totalEnAttente: 0 };
+      }
+      map[ym].rows.push(d);
+      map[ym].totalCa += d.factureTtc;
+      map[ym].totalEncaisse += d.encaisseClient;
+      map[ym].totalEnAttente += d.clientDue;
+    });
+
+    return Object.values(map).sort((a, b) => b.key.localeCompare(a.key));
+  }, [dossiers]);
+
+  const toggleMonth = (key: string) => {
+    setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const grandCa = months.reduce((acc, m) => acc + m.totalCa, 0);
+  const grandEncaisse = months.reduce((acc, m) => acc + m.totalEncaisse, 0);
+  const grandAttente = months.reduce((acc, m) => acc + m.totalEnAttente, 0);
+  const grandPct = grandCa > 0 ? (grandAttente / grandCa) * 100 : 0;
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border bg-card p-4">
+          <div className="text-xs uppercase text-muted-foreground">CA facturé sans TP</div>
+          <div className="text-xl font-bold mt-1">{fmt(grandCa)}</div>
+          <div className="text-xs text-muted-foreground mt-0.5">{dossiers.length} dossiers au total</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <div className="text-xs uppercase text-emerald-800">Encaissé client</div>
+          <div className="text-xl font-bold text-emerald-800 mt-1">{fmt(grandEncaisse)}</div>
+          <div className="text-xs text-emerald-700 mt-0.5">
+            {fmt(grandCa > 0 ? (grandEncaisse / grandCa) * 100 : 0).replace(" €", " %")} réglé
+          </div>
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+          <div className="text-xs uppercase text-amber-900">En attente de règlement</div>
+          <div className="text-xl font-bold text-amber-900 mt-1">{fmt(grandAttente)}</div>
+          <div className="text-xs text-amber-800 mt-0.5">
+            {dossiers.filter((d) => d.clientDue > 0).length} dossiers avec solde dû
+          </div>
+        </div>
+        <div className="rounded-xl border bg-card p-4">
+          <div className="text-xs uppercase text-muted-foreground">Taux en attente</div>
+          <div className="text-xl font-bold mt-1 text-primary">{grandPct.toFixed(1)} %</div>
+          <div className="text-xs text-muted-foreground mt-0.5">Part impayée sur le CA sans TP</div>
+        </div>
+      </div>
+
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="Rechercher un client dans cette liste..."
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          className="pl-8"
+        />
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border bg-card">
+        {isLoading ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">Chargement des dossiers sans mutuelle...</p>
+        ) : months.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">Aucun dossier sans mutuelle trouvé.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2 w-8"></th>
+                <th className="px-4 py-2">Mois</th>
+                <th className="px-4 py-2 text-right">Dossiers</th>
+                <th className="px-4 py-2 text-right">CA facturé</th>
+                <th className="px-4 py-2 text-right">Encaissé</th>
+                <th className="px-4 py-2 text-right">En attente client</th>
+                <th className="px-4 py-2 text-right">% En attente</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {months.map((m) => {
+                const open = !!expanded[m.key];
+                const pct = m.totalCa > 0 ? (m.totalEnAttente / m.totalCa) * 100 : 0;
+                const filteredRows = q
+                  ? m.rows.filter((r) => `${r.client_nom} ${r.client_prenom}`.toLowerCase().includes(q.toLowerCase()))
+                  : m.rows;
+
+                if (q && filteredRows.length === 0) return null;
+
+                return (
+                  <>
+                    <tr key={m.key} className="cursor-pointer hover:bg-muted/30" onClick={() => toggleMonth(m.key)}>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      </td>
+                      <td className="px-4 py-3 font-medium flex items-center gap-2">
+                        {m.label}
+                        {m.totalEnAttente > 0 && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                            {m.rows.filter((r) => r.clientDue > 0).length} en attente
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{m.rows.length}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-medium">{fmt(m.totalCa)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-emerald-800">{fmt(m.totalEncaisse)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold text-amber-900">
+                        {fmt(m.totalEnAttente)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{pct.toFixed(1)} %</td>
+                    </tr>
+                    {open && (
+                      <tr key={m.key + "-detail"} className="bg-muted/20">
+                        <td colSpan={7} className="px-4 py-2">
+                          <table className="w-full text-xs">
+                            <thead className="text-muted-foreground">
+                              <tr>
+                                <th className="px-2 py-1 text-left">Client</th>
+                                <th className="px-2 py-1 text-left">Date facture</th>
+                                <th className="px-2 py-1 text-left">Équipement</th>
+                                <th className="px-2 py-1 text-right">Facturé</th>
+                                <th className="px-2 py-1 text-right">Encaissé</th>
+                                <th className="px-2 py-1 text-right">Reste dû</th>
+                                <th className="px-2 py-1 text-right">Statut</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {filteredRows.map((d) => (
+                                <tr key={d.id} className="border-t border-border/60 hover:bg-background/80">
+                                  <td className="px-2 py-1.5">
+                                    <Link
+                                      to="/dossiers/$id"
+                                      params={{ id: d.id }}
+                                      className="font-medium text-primary hover:underline"
+                                    >
+                                      {d.client_nom?.toUpperCase()} {d.client_prenom}
+                                    </Link>
+                                  </td>
+                                  <td className="px-2 py-1.5 text-muted-foreground">
+                                    {d.dateRef ? new Date(d.dateRef).toLocaleDateString("fr-FR") : "—"}
+                                  </td>
+                                  <td className="px-2 py-1.5 text-muted-foreground capitalize">
+                                    {d.type_dossier || "Lunettes"}
+                                  </td>
+                                  <td className="px-2 py-1.5 text-right tabular-nums font-medium">
+                                    {fmt(d.factureTtc)}
+                                  </td>
+                                  <td className="px-2 py-1.5 text-right tabular-nums text-emerald-700">
+                                    {fmt(d.encaisseClient)}
+                                  </td>
+                                  <td className="px-2 py-1.5 text-right tabular-nums font-semibold">
+                                    {d.clientDue > 0 ? (
+                                      <span className="text-amber-900">{fmt(d.clientDue)}</span>
+                                    ) : (
+                                      <span className="text-emerald-700">0,00 €</span>
+                                    )}
+                                  </td>
+                                  <td className="px-2 py-1.5 text-right">
+                                    {d.clientDue === 0 ? (
+                                      <span className="inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
+                                        Soldé
+                                      </span>
+                                    ) : (
+                                      <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
+                                        En attente
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </td>
+                      </tr>
+                    )}
+                  </>
+                );
+              })}
+            </tbody>
+            <tfoot className="border-t bg-muted/40 font-semibold">
+              <tr>
+                <td></td>
+                <td className="px-4 py-2">Total général</td>
+                <td className="px-4 py-2 text-right tabular-nums">{dossiers.length}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{fmt(grandCa)}</td>
+                <td className="px-4 py-2 text-right tabular-nums text-emerald-800">{fmt(grandEncaisse)}</td>
+                <td className="px-4 py-2 text-right tabular-nums text-amber-900">{fmt(grandAttente)}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{grandPct.toFixed(1)} %</td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
     </div>
   );
 }
