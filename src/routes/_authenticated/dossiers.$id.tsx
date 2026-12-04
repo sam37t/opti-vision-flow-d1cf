@@ -257,43 +257,69 @@ function DossierDetail() {
   // Synchronisation automatique des dates du bas avec les règlements saisis en haut.
   // Placé avant le retour de chargement : les hooks doivent toujours s'exécuter dans le même ordre.
   useEffect(() => {
+  // Synchronisation automatique stricte des dates et du statut
+  useEffect(() => {
     if (!dossier || !authReady) return;
     const dd = dossier as any;
     const latest = (list: any[]) =>
       list.length ? [...list].sort((a, b) => String(b.date_paiement).localeCompare(String(a.date_paiement)))[0].date_paiement : null;
-    const clientPayments = paiementsDossier.filter((p: any) => p.part === "client");
+    
+    const clientPayments = paiementsDossier.filter((p: any) => p.part === "client" || !p.part);
     const mutuellePayments = paiementsDossier.filter((p: any) => p.part === "mutuelle");
+    const ssPayments = paiementsDossier.filter((p: any) => p.part === "securite_sociale");
+    
     const lastClientDate = latest(clientPayments);
     const lastMutuelleDate = latest(mutuellePayments);
+    const lastSsDate = latest(ssPayments);
+
     const pecDue = Number(dd.montant_pec ?? 0);
+    const ssDue = Number(dd.montant_ss ?? 0);
     const noTp = isSansTp(dd);
     const patch: any = {};
 
+    // 1. Part Client : date reportée si RAC soldé par paiements
+    const clientPaidSum = clientPayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
     if (clientPayments.length > 0 && racRestant <= 0 && (!dd.paiement_client_recu || dd.paiement_client_recu_at !== lastClientDate)) {
       patch.paiement_client_recu = true;
       patch.paiement_client_recu_at = lastClientDate;
     }
+
+    // 2. Part Mutuelle : nettoyage si Papier, sinon report si soldée
     if (noTp) {
       if (dd.paiement_mutuelle_recu || dd.paiement_mutuelle_recu_at) {
         patch.paiement_mutuelle_recu = false;
         patch.paiement_mutuelle_recu_at = null;
       }
     } else if (mutuellePayments.length > 0) {
-      const paid = mutuellePayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
-      if (paid >= pecDue && (!dd.paiement_mutuelle_recu || dd.paiement_mutuelle_recu_at !== lastMutuelleDate)) {
+      const mutuellePaidSum = mutuellePayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
+      if (mutuellePaidSum >= (pecDue - 0.01) && (!dd.paiement_mutuelle_recu || dd.paiement_mutuelle_recu_at !== lastMutuelleDate)) {
         patch.paiement_mutuelle_recu = true;
         patch.paiement_mutuelle_recu_at = lastMutuelleDate;
       }
     }
+
+    // 3. Validation réelle des 3 parts
     const clientDone = (patch.paiement_client_recu ?? dd.paiement_client_recu) || racLive <= 0;
     const mutuelleDone = noTp || pecDue <= 0 || (patch.paiement_mutuelle_recu ?? dd.paiement_mutuelle_recu);
-    if (clientDone && mutuelleDone && (dd.status === "regle_partiel" || dd.status === "transmis_mutuelle" || dd.status === "facture")) {
-      patch.status = "regle";
-    }
-    const finalDate = lastMutuelleDate && !noTp ? (lastClientDate && lastClientDate > lastMutuelleDate ? lastClientDate : lastMutuelleDate) : lastClientDate;
-    if ((patch.status === "regle" || dd.status === "regle") && !dd.paiement_recu_at && (finalDate || dd.paiement_client_recu_at)) {
-      patch.paiement_recu = true;
-      patch.paiement_recu_at = finalDate || dd.paiement_client_recu_at;
+    const ssPaidSum = ssPayments.reduce((s: number, p: any) => s + (Number(p.montant) || 0), 0);
+    const ssDone = ssDue <= 0.50 || ssPaidSum >= (ssDue - 0.01);
+
+    const atLeastOnePaid = clientPaidSum > 0 || mutuellePayments.length > 0 || ssPaidSum > 0 || dd.paiement_client_recu || dd.paiement_mutuelle_recu;
+
+    if (clientDone && mutuelleDone && ssDone) {
+      if (dd.status !== "regle") patch.status = "regle";
+      const finalDate = lastMutuelleDate && !noTp
+        ? (lastClientDate && lastClientDate > lastMutuelleDate ? lastClientDate : lastMutuelleDate)
+        : (lastClientDate || lastSsDate || dd.paiement_client_recu_at);
+      if (!dd.paiement_recu || dd.paiement_recu_at !== finalDate) {
+        patch.paiement_recu = true;
+        if (finalDate) patch.paiement_recu_at = finalDate;
+      }
+    } else if (atLeastOnePaid && dd.status === "regle") {
+      // Si une part manque et que le dossier était en Réglé -> rétrogradation en Réglé partiel
+      patch.status = "regle_partiel";
+      patch.paiement_recu = false;
+      patch.paiement_recu_at = null;
     }
     if (Object.keys(patch).length === 0) return;
     supabase
@@ -307,6 +333,7 @@ function DossierDetail() {
         qc.invalidateQueries({ queryKey: ["history", id] });
       });
   }, [dossier, paiementsDossier, racRestant, racLive, authReady, id, qc]);
+
 
   if (isLoading || !dossier) return <p className="text-sm text-muted-foreground">Chargement...</p>;
   const d = dossier as any;
